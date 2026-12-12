@@ -31,7 +31,15 @@ Routers depend on services. Services use SQLAlchemy models and a database sessio
 
 ## Planned data and booking flow
 
-The proposed data model has users, events, and bookings. A booking references one attendee and one event and records the ticket quantity. The exact inventory model depends on the assessment's ticketing rules.
+The SQLAlchemy models implement the quantity-based schema below. All fields are required, and each table has a generated integer primary key.
+
+| Table | Other columns | Constraints |
+| --- | --- | --- |
+| `users` | `name`, `email`, `password_hash`, `role`, `created_at` | Email is unique. The PostgreSQL enum accepts `customer` and `admin` and defaults to `customer`. |
+| `events` | `event_code`, `name`, `venue`, `category`, `event_datetime`, `ticket_price`, `seats_available`, `created_at` | Event code is unique. Ticket price and available seats are nonnegative. |
+| `bookings` | `user_id`, `event_id`, `tickets`, `total_price`, `booked_at`, `status` | Tickets must be positive and total price nonnegative. The PostgreSQL enum accepts `confirmed` and `cancelled` and defaults to `confirmed`. Both foreign keys are indexed and restrict deletion of referenced users and events. |
+
+Each booking references one user and one event. Both users and events expose a collection of their bookings through the ORM. PostgreSQL stores prices as `NUMERIC(12,2)`, mapped to Python `Decimal`. Callers supply timezone-aware values for `created_at`, `event_datetime`, and `booked_at`; PostgreSQL stores them as timestamps with time zone. Role permissions, cancellation behavior, ticket types, and assigned seating remain open requirements.
 
 For the proposed quantity-based flow, the router authenticates the attendee and validates the request shape. The service validates the requested quantity, reserves inventory, and creates the booking within one database transaction. The availability check must occur as part of a guarded database update or while the inventory row is locked. This prevents two requests from claiming the same remaining ticket. If any step fails, the transaction rolls back both changes. API and database tests will cover insufficient inventory, rollback, and concurrent requests.
 
