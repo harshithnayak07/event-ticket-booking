@@ -39,4 +39,6 @@ For the proposed quantity-based flow, the router authenticates the attendee and 
 
 Use environment settings for PostgreSQL and JWT configuration. `backend/.env.example` lists placeholder values. Treat the JWT algorithm and lifetime in that file as initial configuration proposals. Hash passwords with Argon2 and check booking ownership in the backend using the authenticated identity.
 
+The FastAPI lifespan creates the engine from `DATABASE_URL` and disposes it on shutdown. The engine opens a connection on first use. Routes can declare `Depends(get_db)` to receive a fresh SQLAlchemy session per request. Services control commits, and dependency cleanup rolls back any open transaction when it closes the session. If `DATABASE_URL` is blank, routes that depend on `get_db` return HTTP 503.
+
 Apply Alembic revisions to the isolated PostgreSQL test database before running persistence tests. HTTPX tests will use the FastAPI application with its database dependency overridden for the test database. Keep the test database and its credentials separate from development and deployment databases.

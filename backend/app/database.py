@@ -1,1 +1,38 @@
-"""Location for SQLAlchemy engine and session setup."""
+"""SQLAlchemy engine and request-scoped sessions."""
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+
+from fastapi import HTTPException, Request, status
+from pydantic import PostgresDsn
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
+
+
+@contextmanager
+def database_sessions(
+    database_url: PostgresDsn | None,
+) -> Iterator[sessionmaker[Session] | None]:
+    """Provide a session factory backed by a lazily connected engine."""
+    if database_url is None:
+        yield None
+        return
+
+    engine = create_engine(str(database_url), pool_pre_ping=True, hide_parameters=True)
+    try:
+        yield sessionmaker(bind=engine)
+    finally:
+        engine.dispose()
+
+
+def get_db(request: Request) -> Iterator[Session]:
+    """Yield a session and close it when the request ends."""
+    session_factory: sessionmaker[Session] | None = request.app.state.db_session_factory
+    if session_factory is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database is not configured.",
+        )
+
+    with session_factory() as session:
+        yield session
