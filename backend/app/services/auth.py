@@ -17,12 +17,12 @@ class DuplicateEmailError(Exception):
     """The submitted email is already registered."""
 
 
-def register_user(session: Session, name: str, email: str, password: str) -> User:
+def _create_user(session: Session, name: str, email: str, password: str, role: UserRole) -> User:
     user = User(
         name=name,
         email=email,
         password_hash=password_hasher.hash(password),
-        role=UserRole.CUSTOMER,
+        role=role,
         created_at=datetime.now(timezone.utc),
     )
     try:
@@ -33,6 +33,14 @@ def register_user(session: Session, name: str, email: str, password: str) -> Use
             raise DuplicateEmailError from None
         raise
     return user
+
+
+def register_user(session: Session, name: str, email: str, password: str) -> User:
+    return _create_user(session, name, email, password, UserRole.CUSTOMER)
+
+
+def provision_admin(session: Session, name: str, email: str, password: str) -> User:
+    return _create_user(session, name, email, password, UserRole.ADMIN)
 
 
 def authenticate_user(session: Session, email: str, password: str) -> User | None:
