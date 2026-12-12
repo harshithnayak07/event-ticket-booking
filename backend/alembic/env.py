@@ -10,7 +10,24 @@ from app.database import database_sessions
 from app.models import Base
 
 
+def migrate(connection, version_table_schema=None):
+    context.configure(
+        connection=connection,
+        target_metadata=Base.metadata,
+        compare_server_default=True,
+        version_table_schema=version_table_schema,
+    )
+    with context.begin_transaction():
+        context.run_migrations()
+
+
 def run_migrations():
+    # A programmatic caller owns and verifies an externally managed connection.
+    connection = context.config.attributes.get("connection")
+    if connection is not None:
+        migrate(connection, context.config.attributes.get("version_table_schema"))
+        return
+
     target = context.get_x_argument(as_dictionary=True).get("database", "app")
     if target not in {"app", "test"}:
         raise CommandError("Use -x database=app or -x database=test.")
@@ -37,13 +54,7 @@ def run_migrations():
                     application_database = app.scalar(text("SELECT current_database()"))
                 if connection.scalar(text("SELECT current_database()")) == application_database:
                     raise CommandError("The test database must have a different name from the application database.")
-            context.configure(
-                connection=connection,
-                target_metadata=Base.metadata,
-                compare_server_default=True,
-            )
-            with context.begin_transaction():
-                context.run_migrations()
+            migrate(connection)
     except SQLAlchemyError as error:
         sqlstate = getattr(getattr(error, "orig", None), "sqlstate", None)
         detail = f", SQLSTATE {sqlstate}" if sqlstate else ""

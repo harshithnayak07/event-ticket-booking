@@ -49,7 +49,11 @@ Use environment settings for PostgreSQL and JWT configuration. `backend/.env.exa
 
 The FastAPI lifespan creates the engine from `DATABASE_URL` and disposes it on shutdown. The engine opens a connection on first use. Routes can declare `Depends(get_db)` to receive a fresh SQLAlchemy session per request. Services control commits, and dependency cleanup rolls back any open transaction when it closes the session. If `DATABASE_URL` is blank, routes that depend on `get_db` return HTTP 503.
 
-Apply Alembic revisions to the isolated PostgreSQL test database before running persistence tests. HTTPX tests will use the FastAPI application with its database dependency overridden for the test database. Keep the test database and its credentials separate from development and deployment databases.
+Pytest's `db_session` fixture gives tests a SQLAlchemy session. The `client` fixture runs FastAPI's lifespan and overrides `get_db` with a fresh test session per request. Both fixtures share the same connection within a test. Commit or roll back pending work in `db_session` before using the client so their savepoints stay properly nested.
+
+The fixtures verify that the configured application and test database names differ before writing. Each test gets a uniquely named schema on the test database, migrated to Alembic head. Sessions commit to savepoints within the test transaction. Teardown rolls back that transaction, including the schema and any rows. Separate schemas isolate parallel test workers. The test database role needs permission to create schemas.
+
+Run the backend tests from `backend/` with `python -m pytest --cov`. Pytest collects from `tests/`, and pytest-cov reports line and branch coverage for `app/`.
 
 ## Database migrations
 
