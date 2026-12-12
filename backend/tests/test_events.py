@@ -84,6 +84,11 @@ def admin_headers(seed_user):
     return bearer_headers(seed_user(UserRole.ADMIN))
 
 
+@pytest.fixture
+def customer_headers(seed_user):
+    return bearer_headers(seed_user(UserRole.CUSTOMER))
+
+
 def event_rows(db_session):
     return set(db_session.scalars(select(Event.event_code)))
 
@@ -162,15 +167,36 @@ def test_create_rejects_invalid_inventory(
     assert event_rows(db_session) == set()
 
 
-def test_list_returns_only_upcoming_events(client, seed_event, today):
+def test_list_returns_only_upcoming_events(client, seed_event, customer_headers, today):
     seed_event(event_code="PAST", event_datetime=(today - timedelta(days=2)).isoformat())
     seed_event(event_code="NEXT")
     seed_event(event_code="SOLD-OUT", seats_available=0)
 
-    response = client.get(EVENTS)
+    response = client.get(EVENTS, headers=customer_headers)
 
     assert response.status_code == 200
     assert {event["event_code"] for event in response.json()} == {"NEXT", "SOLD-OUT"}
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [{}, {"Authorization": "Bearer invalid-token"}],
+    ids=["missing-token", "invalid-token"],
+)
+def test_list_requires_authenticated_user(client, headers):
+    response = client.get(EVENTS, headers=headers)
+
+    assert response.status_code == 401
+
+
+def test_list_preserves_legacy_event_text(client, seed_event, customer_headers):
+    seed_event(name="  Legacy event  ", venue="")
+
+    response = client.get(EVENTS, headers=customer_headers)
+
+    assert response.status_code == 200
+    assert response.json()[0]["name"] == "  Legacy event  "
+    assert response.json()[0]["venue"] == ""
 
 
 @pytest.fixture
@@ -194,6 +220,21 @@ def search_catalog(seed_event, today):
 
 
 @pytest.mark.parametrize(
+    "headers",
+    [{}, {"Authorization": "Bearer invalid-token"}],
+    ids=["missing-token", "invalid-token"],
+)
+def test_search_requires_authenticated_user(client, seed_event, headers):
+    seed_event()
+
+    response = client.get(f"{EVENTS}/search", headers=headers)
+
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+    assert "JAZZ-01" not in response.text
+
+
+@pytest.mark.parametrize(
     ("filters", "excluded"),
     [
         ({"name": "jazz"}, {"OTHER-NAME"}),
@@ -203,23 +244,24 @@ def search_catalog(seed_event, today):
     ],
     ids=["name", "venue", "category", "price-range"],
 )
-def test_search_filters_by_field(client, search_catalog, db_session, filters, excluded):
-    response = client.get(f"{EVENTS}/search", params=filters)
+def test_search_filters_by_field(client, search_catalog, db_session, customer_headers, filters, excluded):
+    response = client.get(f"{EVENTS}/search", params=filters, headers=customer_headers)
 
     assert response.status_code == 200
     assert {event["event_code"] for event in response.json()} == event_rows(db_session) - excluded
 
 
-def test_search_filters_by_inclusive_date_range(client, search_catalog, db_session):
-    response = client.get(f"{EVENTS}/search", params=search_catalog)
+def test_search_filters_by_inclusive_date_range(client, search_catalog, db_session, customer_headers):
+    response = client.get(f"{EVENTS}/search", params=search_catalog, headers=customer_headers)
 
     assert response.status_code == 200
     assert {event["event_code"] for event in response.json()} == event_rows(db_session) - {"LATER"}
 
 
-def test_search_combines_filters(client, search_catalog):
+def test_search_combines_filters(client, search_catalog, customer_headers):
     response = client.get(
         f"{EVENTS}/search",
+        headers=customer_headers,
         params={
             **search_catalog,
             "name": "jazz",
@@ -232,6 +274,32 @@ def test_search_combines_filters(client, search_catalog):
 
     assert response.status_code == 200
     assert {event["event_code"] for event in response.json()} == {"MATCH", "UPPER-BOUND"}
+
+
+def test_search_treats_wildcards_as_literal_text(client, seed_event, customer_headers):
+    seed_event(event_code="PERCENT", name="50% Jazz", venue="Room_1")
+    seed_event(event_code="OTHER", name="500 Jazz", venue="Room01")
+
+    response = client.get(
+        f"{EVENTS}/search", params={"name": "50%", "venue": "room_"}, headers=customer_headers
+    )
+
+    assert response.status_code == 200
+    assert {event["event_code"] for event in response.json()} == {"PERCENT"}
+
+
+@pytest.mark.parametrize(
+    "filters",
+    [
+        {"start_date": "2030-01-02", "end_date": "2030-01-01"},
+        {"min_price": "30.00", "max_price": "20.00"},
+    ],
+    ids=["inverted-date-range", "inverted-price-range"],
+)
+def test_search_rejects_inverted_ranges(client, customer_headers, filters):
+    response = client.get(f"{EVENTS}/search", params=filters, headers=customer_headers)
+
+    assert response.status_code == 422
 
 
 def test_admin_updates_event(client, db_session, admin_headers, seed_event, event_payload, today):

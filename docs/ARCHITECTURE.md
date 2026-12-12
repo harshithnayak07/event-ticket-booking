@@ -35,6 +35,12 @@ Routers depend on services. Services use SQLAlchemy models and a database sessio
 
 `POST /api/auth/login` verifies the password and returns a signed bearer token with the user ID as its subject and an expiration from the JWT settings. `get_current_user` validates both token claims and the signature, then loads the user from PostgreSQL. `require_admin` checks the user's current database role.
 
+## Event management
+
+Admins can create, update, and delete events. The service commits each write through the request-scoped SQLAlchemy session. PostgreSQL enforces event code uniqueness and restricts deletion when any booking references the event. The service rolls back these rejected writes and the router returns HTTP 409.
+
+All event routes require bearer authentication. `GET /api/events` lists events whose start time is at or after the current time. `GET /api/events/search` combines supplied filters with AND. Name and venue use case-insensitive substring matching. Category uses case-insensitive equality. Date bounds are inclusive UTC calendar days and price bounds are inclusive decimals. Both endpoints order results by event time and then ID.
+
 ## Planned data and booking flow
 
 The SQLAlchemy models implement the quantity-based schema below. All fields are required, and each table has a generated integer primary key.
