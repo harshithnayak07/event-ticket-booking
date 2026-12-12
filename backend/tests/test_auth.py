@@ -152,6 +152,21 @@ def test_register_rejects_admin_self_registration(client, db_session, registrati
     assert db_session.scalar(select(User.id).where(User.email == EMAIL)) is None
 
 
+@pytest.mark.parametrize("path", [REGISTER, LOGIN])
+def test_validation_response_does_not_echo_credentials(client, path):
+    password = "validation-password-sentinel"
+    password_hash = "validation-hash-sentinel"
+    payload = {"email": EMAIL, "password": {"value": password}, "password_hash": password_hash}
+    if path == REGISTER:
+        payload["name"] = "Test Attendee"
+
+    response = client.post(path, json=payload)
+
+    assert response.status_code == 422
+    assert password not in response.text
+    assert password_hash not in response.text
+
+
 def test_login_issues_signed_jwt(client, seed_user):
     user_id = seed_user()
 
@@ -219,6 +234,14 @@ def test_authentication_rejects_expired_jwt(client, seed_user, mount_auth_probe)
     mount_auth_probe("get_current_user")
 
     response = client.get(PROBE, headers=bearer_token(user_id, lifetime=-timedelta(minutes=5)))
+
+    assert response.status_code == 401
+
+
+def test_authentication_rejects_jwt_for_unknown_user(client, mount_auth_probe):
+    mount_auth_probe("get_current_user")
+
+    response = client.get(PROBE, headers=bearer_token(1))
 
     assert response.status_code == 401
 

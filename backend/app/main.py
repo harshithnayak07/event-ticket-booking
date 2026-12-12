@@ -7,6 +7,7 @@ from fastapi import FastAPI
 
 from app.core.config import Settings
 from app.database import database_sessions
+from app.routers.auth import router as auth_router
 
 
 @asynccontextmanager
@@ -19,3 +20,4 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Event Ticket Booking System", lifespan=lifespan)
+app.include_router(auth_router)

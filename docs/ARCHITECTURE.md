@@ -29,6 +29,12 @@ React renders event and booking views and sends requests to FastAPI. Vite handle
 
 Routers depend on services. Services use SQLAlchemy models and a database session and expose outcomes that routers can map to HTTP. Models stay independent of API schemas and routers.
 
+## Authentication and authorization
+
+`POST /api/auth/register` accepts JSON with `name`, `email`, and `password`. The service stores an Argon2 hash and assigns the customer role. The database's unique email constraint handles duplicate registrations. Both auth endpoints use response schemas and return a generic validation error that keeps supplied values out of the response.
+
+`POST /api/auth/login` verifies the password and returns a signed bearer token with the user ID as its subject and an expiration from the JWT settings. `get_current_user` validates both token claims and the signature, then loads the user from PostgreSQL. `require_admin` checks the user's current database role.
+
 ## Planned data and booking flow
 
 The SQLAlchemy models implement the quantity-based schema below. All fields are required, and each table has a generated integer primary key.
@@ -45,7 +51,7 @@ For the proposed quantity-based flow, the router authenticates the attendee and 
 
 ## Configuration, security, and test isolation
 
-Use environment settings for PostgreSQL and JWT configuration. `backend/.env.example` lists placeholder values. Treat the JWT algorithm and lifetime in that file as initial configuration proposals. Hash passwords with Argon2 and check booking ownership in the backend using the authenticated identity.
+Use environment settings for PostgreSQL, the JWT signing key, the signing algorithm, and the token lifetime. `backend/.env.example` lists placeholder values. Hash passwords with Argon2 and check booking ownership in the backend using the authenticated identity.
 
 The FastAPI lifespan creates the engine from `DATABASE_URL` and disposes it on shutdown. The engine opens a connection on first use. Routes can declare `Depends(get_db)` to receive a fresh SQLAlchemy session per request. Services control commits, and dependency cleanup rolls back any open transaction when it closes the session. If `DATABASE_URL` is blank, routes that depend on `get_db` return HTTP 503.
 
