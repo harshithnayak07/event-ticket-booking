@@ -41,7 +41,7 @@ Admins can create, update, and delete events. The service commits each write thr
 
 All event routes require bearer authentication. `GET /api/events` lists events whose start time is at or after the current time. `GET /api/events/search` combines supplied filters with AND. Name and venue use case-insensitive substring matching. Category uses case-insensitive equality. Date bounds are inclusive UTC calendar days and price bounds are inclusive decimals. Both endpoints order results by event time and then ID.
 
-## Planned data and booking flow
+## Data and booking flow
 
 The SQLAlchemy models implement the quantity-based schema below. All fields are required, and each table has a generated integer primary key.
 
@@ -51,9 +51,11 @@ The SQLAlchemy models implement the quantity-based schema below. All fields are 
 | `events` | `event_code`, `name`, `venue`, `category`, `event_datetime`, `ticket_price`, `seats_available`, `created_at` | Event code is unique. Ticket price and available seats are nonnegative. |
 | `bookings` | `user_id`, `event_id`, `tickets`, `total_price`, `booked_at`, `status` | Tickets must be positive and total price nonnegative. The PostgreSQL enum accepts `confirmed` and `cancelled` and defaults to `confirmed`. Both foreign keys are indexed and restrict deletion of referenced users and events. |
 
-Each booking references one user and one event. Both users and events expose a collection of their bookings through the ORM. PostgreSQL stores prices as `NUMERIC(12,2)`, mapped to Python `Decimal`. Callers supply timezone-aware values for `created_at`, `event_datetime`, and `booked_at`; PostgreSQL stores them as timestamps with time zone. Role permissions, cancellation behavior, ticket types, and assigned seating remain open requirements.
+Each booking references one user and one event. Both users and events expose a collection of their bookings through the ORM. PostgreSQL stores prices as `NUMERIC(12,2)`, mapped to Python `Decimal`, and stores timestamps with time zone. A booking stores the total calculated at purchase from the locked event price, so later price edits and cancellation leave that total intact.
 
-For the proposed quantity-based flow, the router authenticates the attendee and validates the request shape. The service validates the requested quantity, reserves inventory, and creates the booking within one database transaction. The availability check must occur as part of a guarded database update or while the inventory row is locked. This prevents two requests from claiming the same remaining ticket. If any step fails, the transaction rolls back both changes. API and database tests will cover insufficient inventory, rollback, and concurrent requests.
+`POST /api/events/{id}/book` accepts a positive integer `tickets` for a future event and creates a confirmed booking while deducting inventory. Admins can add a positive integer `seats` with `POST /api/events/{id}/add-seats`. `GET /api/bookings/me` selects only bookings owned by the authenticated user. `POST /api/bookings/{id}/cancel` marks an owner's confirmed booking cancelled and restores its seats before the event starts.
+
+Booking, seat addition, cancellation, and event edits acquire a PostgreSQL row lock on the event before changing it. Cancellation locks the booking after the event and checks its current status, so a competing cancellation cannot restore seats twice. The service commits inventory and booking changes together and rolls them back on failure. Concurrency tests use independently committed connections in a disposable test schema to exercise contention in PostgreSQL.
 
 ## Configuration, security, and test isolation
 

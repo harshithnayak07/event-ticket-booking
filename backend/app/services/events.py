@@ -35,8 +35,9 @@ def _commit_event_change(session: Session) -> None:
         raise
 
 
-def _get_event(session: Session, event_id: int) -> Event:
-    event = session.get(Event, event_id)
+def lock_event(session: Session, event_id: int) -> Event:
+    """Lock the event shared by event management and booking writes."""
+    event = session.get(Event, event_id, with_for_update=True, populate_existing=True)
     if event is None:
         raise EventNotFoundError
     return event
@@ -80,7 +81,7 @@ def search_events(session: Session, filters: EventSearch) -> list[Event]:
 
 
 def update_event(session: Session, event_id: int, fields: EventFields) -> Event:
-    event = _get_event(session, event_id)
+    event = lock_event(session, event_id)
     for name, value in fields.model_dump().items():
         setattr(event, name, value)
     _commit_event_change(session)
@@ -88,5 +89,5 @@ def update_event(session: Session, event_id: int, fields: EventFields) -> Event:
 
 
 def delete_event(session: Session, event_id: int) -> None:
-    session.delete(_get_event(session, event_id))
+    session.delete(lock_event(session, event_id))
     _commit_event_change(session)
