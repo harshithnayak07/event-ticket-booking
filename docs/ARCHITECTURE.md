@@ -50,3 +50,14 @@ Use environment settings for PostgreSQL and JWT configuration. `backend/.env.exa
 The FastAPI lifespan creates the engine from `DATABASE_URL` and disposes it on shutdown. The engine opens a connection on first use. Routes can declare `Depends(get_db)` to receive a fresh SQLAlchemy session per request. Services control commits, and dependency cleanup rolls back any open transaction when it closes the session. If `DATABASE_URL` is blank, routes that depend on `get_db` return HTTP 503.
 
 Apply Alembic revisions to the isolated PostgreSQL test database before running persistence tests. HTTPX tests will use the FastAPI application with its database dependency overridden for the test database. Keep the test database and its credentials separate from development and deployment databases.
+
+## Database migrations
+
+Run these commands from `backend/` with its virtual environment active:
+
+```powershell
+python -m alembic upgrade head
+python -m alembic -x database=test upgrade head
+```
+
+Alembic loads model metadata from `app.models.Base` and reads database URLs from the existing settings. It uses `DATABASE_URL` by default and `TEST_DATABASE_URL` for the explicit test target. For online test migrations, Alembic connects to both databases and requires distinct PostgreSQL database names before it runs any DDL. Run `python -m alembic check` with the same target selector to check for model-to-schema drift.
