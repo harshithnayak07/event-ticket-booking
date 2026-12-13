@@ -1,95 +1,160 @@
-# Event Ticket Booking System architecture
+# Software design
 
-## Purpose and status
+## Architecture overview
 
-This document describes how developers will structure the system, where to implement a change, and which boundaries protect data integrity. The scaffold establishes package boundaries and a FastAPI application entry point. The request flows and data design below describe the planned implementation for the proposed requirements in `REQUIREMENTS.md`.
+Stubs is a React single-page application backed by a FastAPI service and PostgreSQL. The browser controls navigation and presentation. The API owns identity, authorization, booking rules, and inventory changes.
 
-## System boundaries
-
-```text
-Browser (React) → HTTP/JSON → FastAPI router → service → SQLAlchemy → PostgreSQL
-                                 ↕
-                          Pydantic schemas
+```mermaid
+flowchart LR
+    UI["React pages and dialogs"] --> Client["AuthSession and API clients"]
+    Client -->|"HTTP and JSON"| Router["FastAPI routers"]
+    Router <-->|"Validate and serialize"| Schema["Pydantic schemas"]
+    Router --> Auth["Authentication and role dependencies"]
+    Router --> Service["Application services"]
+    Auth --> ORM["SQLAlchemy session and models"]
+    Service --> ORM
+    ORM --> DB[("PostgreSQL")]
+    Alembic["Alembic migrations"] --> DB
 ```
 
-React renders event and booking views and sends requests to FastAPI. Vite handles frontend development and builds. Tailwind CSS provides styling. FastAPI is the authority for identity, permissions, and booking decisions. PostgreSQL stores durable application state. Alembic manages database schema revisions.
+Vite serves and builds the frontend. During development it proxies `/api` to FastAPI. A deployed SPA needs history fallback for client routes and an API routing arrangement. The backend does not configure cross-origin middleware, so the repository's default uses a same-origin proxy.
 
-## Public frontend
+## Technology rationale
 
-The public landing route lives in `frontend/src/main.jsx`. React Router mounts `LandingPage` at `/`. Its navigation uses native fragment links so section destinations can be bookmarked. The page renders from local content and assets. `components/Hero.jsx` owns headline timing, `components/Categories.jsx` handles rail input, and `src/styles.css` defines typography, colors, layout and motion. The CTA uses the Radix Slot-based shadcn/ui Button adapted from the [21st.dev Editorial Image Hero](https://21st.dev/@felipemenezes098/components/hero-07). The navbar stays sticky and fully transparent over the hero, then switches to dark text with a soft white scrim once the hero leaves the viewport. The hero fills the viewport width and height with the stage photograph from `public/photos`. On pointer devices, wheel scrolling eases to its target; touch and reduced-motion users keep native scrolling.
-
-The landing navigation links to the registration route at `/register` in `frontend/src/pages/Register.jsx` with scoped styles in `Register.css`. The form validates locally, then calls `registerCustomer` from `src/lib/api.js`, which posts `name`, `email`, and `password` to `POST /api/auth/register`. The dev server proxies `/api` to `http://127.0.0.1:8000` unless `VITE_API_PROXY` overrides it, and `VITE_API_BASE_URL` can point the client at another origin at build time. A 201 response shows a confirmation and redirects to `/login`; 409 sets an email error, 422 shows a form-level message, and network or server failures keep the form editable. The client never sends a role, so the backend creates customer accounts only. `/login` shares the digital ticket layout with registration.
-
-Login sends email and password to `POST /api/auth/login`, then calls `GET /api/auth/me` with the returned bearer token. The identity endpoint verifies the JWT and reads the role from PostgreSQL. The client retains the token in tab-scoped session storage and rechecks identity after reload. It uses the JWT expiration claim to schedule local sign-out. The customer events route uses the verified customer role. The admin route uses the verified admin role. Sign-out clears the browser session. Issued JWTs expire on the server according to the configured token lifetime.
-
-The customer dashboard loads upcoming events from `GET /api/events` and applies the backend's search fields with `GET /api/events/search`. It reuses the session bearer token and clears the session when a protected request receives 401. Date filters use UTC while cards show the browser time zone. Prices use the backend decimals without a currency symbol because the event schema has no currency field. The booking dialog sends a positive integer to `POST /api/events/{id}/book`, shows the server-confirmed total, and reloads the current results after booking or an availability conflict.
-
-My Bookings uses the same customer route guard, navigation, and authenticated request helper as Events. It lists full booking history and offers cancellation only for confirmed bookings before the event start time. The client refreshes its list after cancellation and keeps the original booking total visible. The booking service enforces ownership and timing and restores seats in the same transaction that marks a booking cancelled.
-
-The admin dashboard uses `GET /api/events/search` with or without filters, so past events remain manageable. The authenticated client submits the existing event payload to create or edit, sends a positive seat increment to add seats, and confirms deletion before issuing its request. After a successful write it reruns the active search. FastAPI checks the admin role for every write. The editor accepts local date and time, then sends an offset-aware timestamp. The existing edit endpoint replaces the full record and has no version check.
-
-## Backend responsibilities
-
-| Location | Responsibility |
+| Technology | Role in this project |
 | --- | --- |
-| `backend/app/main.py` | Create the FastAPI application and register routers as features are added. |
-| `backend/app/core/` | Load environment settings and provide common security primitives for password hashing and token handling. |
-| `backend/app/routers/` | Validate requests through schemas, resolve dependencies, call services, and translate service outcomes into HTTP responses. |
-| `backend/app/schemas/` | Define Pydantic request and response types and the data exposed by the API. |
-| `backend/app/services/` | Implement use cases, enforce business rules and ownership, and define transaction boundaries. |
-| `backend/app/models/` | Define SQLAlchemy mappings, relationships, and database constraints. |
-| `backend/app/database.py` | Configure the SQLAlchemy engine and session factory, and provide request-scoped sessions. |
-| `backend/tests/` | Keep Pytest tests and shared fixtures for HTTPX and the isolated test database. |
+| React, React Router, Vite, and Tailwind CSS | Compose views and dialogs, enforce client route guards, build the SPA, and share visual styles. |
+| FastAPI and Pydantic | Declare typed HTTP contracts, validate inputs, and serialize responses. |
+| SQLAlchemy and PostgreSQL | Model relational data and use database constraints and row locks to protect inventory. |
+| Alembic | Apply schema changes and check for model-to-schema drift. |
+| Pytest, HTTPX, Playwright, and Axe | Exercise API behavior, PostgreSQL transactions, browser flows, and automated accessibility. |
 
-Routers depend on services. Services use SQLAlchemy models and a database session and expose outcomes that routers can map to HTTP. Models stay independent of API schemas and routers.
+## Project structure and responsibilities
 
-## Authentication and authorization
+| Path | Responsibility |
+| --- | --- |
+| `frontend/src/main.jsx`, `frontend/src/pages/` | Declare routes and render landing, auth, customer, and admin views. |
+| `frontend/src/components/` | Share customer navigation, filters, ticket layout, and action dialogs. |
+| `frontend/src/lib/` | Manage the browser session and map API requests and responses. |
+| `backend/app/main.py`, `backend/app/database.py` | Register routers and manage engine and request-session lifecycles. |
+| `backend/app/core/` | Configure settings, hash passwords, and issue and validate tokens. |
+| `backend/app/routers/`, `backend/app/schemas/` | Handle HTTP, auth dependencies, input validation, and response types. |
+| `backend/app/services/` | Apply business rules and control database transactions. |
+| `backend/app/models/`, `backend/alembic/` | Declare persistence mappings and database migrations. |
+| `backend/tests/`, `frontend/tests/` | Exercise the API and browser behavior. |
 
-`POST /api/auth/register` accepts JSON with `name`, `email`, and `password`. The service stores an Argon2 hash and assigns the customer role. The database's unique email constraint handles duplicate registrations. Both auth endpoints use response schemas and return a generic validation error that keeps supplied values out of the response.
+## Database design
 
-`POST /api/auth/login` verifies the password and returns a signed bearer token with the user ID as its subject and an expiration from the JWT settings. `get_current_user` validates both token claims and the signature, then loads the user from PostgreSQL. `require_admin` checks the user's current database role.
-
-## Event management
-
-Admins can create, update, and delete events. The service commits each write through the request-scoped SQLAlchemy session. PostgreSQL enforces event code uniqueness and restricts deletion when any booking references the event. The service rolls back these rejected writes and the router returns HTTP 409.
-
-All event routes require bearer authentication. `GET /api/events` lists events whose start time is at or after the current time. `GET /api/events/search` combines supplied filters with AND. Name and venue use case-insensitive substring matching. Category uses case-insensitive equality. Date bounds are inclusive UTC calendar days and price bounds are inclusive decimals. Both endpoints order results by event time and then ID.
-
-## Data and booking flow
-
-The SQLAlchemy models implement the quantity-based schema below. All fields are required, and each table has a generated integer primary key.
-
-| Table | Other columns | Constraints |
-| --- | --- | --- |
-| `users` | `name`, `email`, `password_hash`, `role`, `created_at` | Email is unique. The PostgreSQL enum accepts `customer` and `admin` and defaults to `customer`. |
-| `events` | `event_code`, `name`, `venue`, `category`, `event_datetime`, `ticket_price`, `seats_available`, `created_at` | Event code is unique. Ticket price and available seats are nonnegative. |
-| `bookings` | `user_id`, `event_id`, `tickets`, `total_price`, `booked_at`, `status` | Tickets must be positive and total price nonnegative. The PostgreSQL enum accepts `confirmed` and `cancelled` and defaults to `confirmed`. Both foreign keys are indexed and restrict deletion of referenced users and events. |
-
-Each booking references one user and one event. Both users and events expose a collection of their bookings through the ORM. PostgreSQL stores prices as `NUMERIC(12,2)`, mapped to Python `Decimal`, and stores timestamps with time zone. A booking stores the total calculated at purchase from the locked event price, so later price edits and cancellation leave that total intact.
-
-`POST /api/events/{id}/book` accepts a positive integer `tickets` for a future event and creates a confirmed booking while deducting inventory. Admins can add a positive integer `seats` with `POST /api/events/{id}/add-seats`. `GET /api/bookings/me` selects only bookings owned by the authenticated user and includes the event name, venue, category, and start time, including for past events. `POST /api/bookings/{id}/cancel` marks an owner's confirmed booking cancelled and restores its seats before the event starts.
-
-Booking, seat addition, cancellation, and event edits acquire a PostgreSQL row lock on the event before changing it. Cancellation locks the booking after the event and checks its current status, so a competing cancellation cannot restore seats twice. The service commits inventory and booking changes together and rolls them back on failure. Concurrency tests use independently committed connections in a disposable test schema to exercise contention in PostgreSQL.
-
-## Configuration, security, and test isolation
-
-Use environment settings for PostgreSQL, the JWT signing key, the signing algorithm, and the token lifetime. `backend/.env.example` lists placeholder values. Hash passwords with Argon2 and check booking ownership in the backend using the authenticated identity.
-
-The FastAPI lifespan creates the engine from `DATABASE_URL` and disposes it on shutdown. The engine opens a connection on first use. Routes can declare `Depends(get_db)` to receive a fresh SQLAlchemy session per request. Services control commits, and dependency cleanup rolls back any open transaction when it closes the session. If `DATABASE_URL` is blank, routes that depend on `get_db` return HTTP 503.
-
-Pytest's `db_session` fixture gives tests a SQLAlchemy session. The `client` fixture runs FastAPI's lifespan and overrides `get_db` with a fresh test session per request. Both fixtures share the same connection within a test. Commit or roll back pending work in `db_session` before using the client so their savepoints stay properly nested.
-
-The fixtures verify that the configured application and test database names differ before writing. Each test gets a uniquely named schema on the test database, migrated to Alembic head. Sessions commit to savepoints within the test transaction. Teardown rolls back that transaction, including the schema and any rows. Separate schemas isolate parallel test workers. The test database role needs permission to create schemas.
-
-Run the backend tests from `backend/` with `python -m pytest --cov`. Pytest collects from `tests/`, and pytest-cov reports line and branch coverage for `app/`.
-
-## Database migrations
-
-Run these commands from `backend/` with its virtual environment active:
-
-```powershell
-python -m alembic upgrade head
-python -m alembic -x database=test upgrade head
+```mermaid
+erDiagram
+    USERS ||--o{ BOOKINGS : owns
+    EVENTS ||--o{ BOOKINGS : reserves
+    USERS {
+        int id PK
+        string name
+        string email UK
+        string password_hash
+        enum role
+        timestamptz created_at
+    }
+    EVENTS {
+        int id PK
+        string event_code UK
+        string name
+        string venue
+        string category
+        timestamptz event_datetime
+        decimal ticket_price
+        int seats_available
+        timestamptz created_at
+    }
+    BOOKINGS {
+        int id PK
+        int user_id FK
+        int event_id FK
+        int tickets
+        decimal total_price
+        timestamptz booked_at
+        enum status
+    }
 ```
 
-Alembic loads model metadata from `app.models.Base` and reads database URLs from the existing settings. It uses `DATABASE_URL` by default and `TEST_DATABASE_URL` for the explicit test target. For online test migrations, Alembic connects to both databases and requires distinct PostgreSQL database names before it runs any DDL. Run `python -m alembic check` with the same target selector to check for model-to-schema drift.
+The two booking foreign keys are indexed and restrict deletion of referenced users and events. The roles are `customer` and `admin`. Booking statuses are `confirmed` and `cancelled`. Prices use PostgreSQL `NUMERIC(12,2)` and Python `Decimal`. The database requires nonnegative prices and seat counts and strictly positive booking quantities. The booking total is stored separately from the current event price.
+
+## API design
+
+The [requirements](REQUIREMENTS.md#api-requirements) list each route and its access policy. FastAPI serves generated documentation at `/docs` and `/openapi.json`. A request session is available through `get_db`. Services commit successful writes, and session cleanup rolls back any open transaction.
+
+An unauthenticated or expired bearer token receives 401 on protected routes. Role and booking ownership failures receive 403. Missing resources receive 404 where applicable. Duplicate email or event code, inventory conflicts, and deletion restrictions use 409. Input validation uses 422.
+
+`GET /api/events` lists upcoming events. Search also considers past events and returns results ordered by start time and ID. `GET /api/bookings/me` joins the related event into the booking query with SQLAlchemy `joinedload`. The API returns the event name, venue, category, and start time alongside each booking, including past events.
+
+## Authentication and security
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant A as FastAPI
+    participant P as PostgreSQL
+    B->>A: POST /api/auth/login
+    A->>P: Load account by email
+    P-->>A: Account and password hash
+    A->>A: Verify Argon2 hash and sign JWT
+    A-->>B: Bearer token
+    B->>A: GET /api/auth/me with token
+    A->>A: Verify signature and expiration
+    A->>P: Load account by token subject
+    P-->>A: Current identity and role
+    A-->>B: Identity and role
+    B->>B: Route using verified role
+```
+
+Registration creates customer accounts and stores an Argon2 hash. Admin provisioning uses the local interactive CLI. The JWT holds the subject, issued-at time, and expiry. FastAPI validates the signature with the configured algorithm and reads the current role from PostgreSQL. Client route guards control navigation. The API enforces permission checks on each request.
+
+The browser holds the bearer token in `sessionStorage` and rechecks identity after reload. Expiry or a protected HTTP 401 clears the session. Sign-out clears browser state. A previously issued JWT remains valid until its expiry. Auth validation errors avoid echoing rejected credential values. Live secrets belong in environment configuration, outside Git.
+
+## Booking and cancellation
+
+```mermaid
+sequenceDiagram
+    participant B as Customer browser
+    participant A as FastAPI
+    participant S as Booking service
+    participant P as PostgreSQL
+    B->>A: POST /api/events/{id}/book
+    A->>S: Verified user and ticket quantity
+    S->>P: Lock event row
+    S->>S: Check start time, inventory, and total
+    S->>P: Deduct seats and insert confirmed booking
+    S->>P: Commit both changes
+    S-->>A: Booking snapshot
+    A-->>B: 201 with confirmed booking
+    B->>A: POST /api/bookings/{id}/cancel
+    A->>S: Verified user and booking ID
+    S->>P: Read booking event reference
+    S->>P: Lock event row, then booking row
+    S->>S: Recheck ownership, status, and start time
+    S->>P: Restore seats and mark booking cancelled
+    S->>P: Commit both changes
+    S-->>A: Cancelled booking snapshot
+    A-->>B: 200 with cancelled booking
+```
+
+The sequence shows successful requests. Validation or write failures roll back the booking transaction. Row locks serialize changes for the same event across booking, cancellation, seat additions, edits, and deletion. Cancellation acquires the event lock before the booking lock, then checks the latest state. A second cancellation cannot restore seats again. The frontend refreshes data after successful writes.
+
+## Testing architecture
+
+Backend tests require explicit application and test database URLs. Fixtures verify distinct database names before writing and run Alembic in disposable schemas. Ordinary API tests use request sessions attached to a shared test transaction through savepoints. Concurrency tests use independent connections and committed fixture data inside a disposable schema, which allows real lock contention.
+
+The Playwright suite runs desktop and emulated mobile projects. Browser API mocks exercise UI states and payloads. A separate live audit exercised the real FastAPI routes and PostgreSQL. See the [test report](TEST_REPORT.md) for counts and evidence.
+
+## Decisions, trade-offs, and limitations
+
+| Decision or limitation | Consequence |
+| --- | --- |
+| PostgreSQL row locking | Inventory and booking state commit together. Competing writes for the same event wait for its lock. |
+| Full-record admin updates | The existing PUT API has no version check. A stale edit can overwrite intervening changes, including available seats. |
+| JWTs in tab-scoped storage | Reload can restore a session. Browser scripts can access the token, and sign-out does not revoke an issued token on the server. |
+| No application-level login rate limiting | Any rate limiting depends on the deployment layer. |
+| Quantity-based seats and decimal prices | The application has no seat assignments, currency field, or payment workflow. |
+| Event details in list cards and booking summaries | This satisfies the confirmed assessment scope for event details. |

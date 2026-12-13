@@ -1,36 +1,83 @@
-# Event Ticket Booking System requirements
+# Software requirements
 
-## Purpose and status
+## Introduction
 
-This document records what the system must do and the conditions that will demonstrate that it works. The current milestone is the project scaffold. The product behaviors below are a proposed baseline pending the Incubyte assessment brief or user confirmation.
+Stubs lets customers find events, reserve tickets, and manage their bookings. Administrators manage the event catalogue and seat inventory.
 
-## Confirmed constraints
+The recorded Incubyte assessment scope comprises 11 API operations and six pages. The original brief was verified separately, and the project owner confirmed that a standalone event detail page or API is outside the required scope. The functional and API requirements below describe the recorded scope. API-12 and the listed project decisions describe implementation choices.
 
-- Use FastAPI, PostgreSQL, SQLAlchemy, Alembic, Pydantic, JWT, and Argon2 for the backend. Use Pytest and HTTPX for backend verification.
-- Use React, Vite, and Tailwind CSS for the frontend.
-- Deliver the scaffold and developer documentation first. Implementation, functional tests, dependency installation, and frontend initialization require a subsequent approved step.
-- Preserve the AI conversation record in `prompts/` and follow the development and Git rules in `AGENTS.md`.
+## Scope and user roles
 
-## Proposed functional requirements
+| Role | Access |
+| --- | --- |
+| Visitor | View the landing page, register as a customer, and sign in. |
+| Customer | Browse and search events, book available tickets, and view or cancel their own eligible bookings. |
+| Administrator | Search the event catalogue and create, edit, delete, or add seats to events. Admin accounts are provisioned through a local CLI. |
 
-| ID | Behavior | Acceptance criteria |
-| --- | --- | --- |
-| FR-01 | An attendee can browse events and view an event's details. | The event list shows available events. An existing event's detail view identifies the event and shows its scheduled time and ticket availability. An unknown event produces a clear unavailable response. |
-| FR-02 | An attendee can authenticate and access their account. | Registration stores an Argon2 password hash. Valid credentials return a JWT. Protected requests reject absent, invalid, or expired tokens. |
-| FR-03 | An authenticated attendee can book tickets for an event. | With sufficient inventory, a valid request records a booking for that attendee and updates inventory in one transaction. Invalid quantities, unknown events, and insufficient inventory produce errors without persisting a booking or changing inventory. |
-| FR-04 | An attendee can view their own bookings. | An authenticated attendee can see their booking records. Requests by another attendee cannot expose those records. |
-
-## Proposed quality requirements
+## Functional requirements and acceptance criteria
 
 | ID | Requirement | Acceptance criteria |
 | --- | --- | --- |
-| QR-01 | Preserve inventory under concurrent booking requests. | With one ticket remaining and two concurrent requests for one ticket each, exactly one booking succeeds and the remaining inventory is zero. |
-| QR-02 | Keep credentials and tokens out of exposed data. | Passwords and password hashes are absent from API responses. Passwords, tokens, signing secrets, and database credentials are absent from application logs and version-controlled configuration. |
-| QR-03 | Verify changes against an isolated database. | Persistence tests use an explicit test PostgreSQL database, reject application database targets before writes, and can be rerun without leftover state affecting results. |
+| FR-01 | Provide a public entry point. | `/` displays the landing page and links to customer registration. |
+| FR-02 | Create customer accounts. | `/register` submits a name, email, and password. A valid request creates a customer. An existing email returns a conflict. Public registration rejects role fields. |
+| FR-03 | Authenticate and route users by role. | `/login` returns a signed bearer token through the API. The client verifies identity using the protected identity endpoint and routes customers to `/events` and administrators to `/admin`. Sign-out clears the browser session. |
+| FR-04 | List and search events. | `/events` shows upcoming events and their venue, category, time, price, and available seats. Search supports name, venue, category, date range, and price range. The admin catalogue also supports past events. |
+| FR-05 | Reserve tickets. | The customer selects a positive whole number of tickets. The server records the booking and reduces inventory atomically. Invalid quantities, started events, and insufficient inventory do not create a booking. |
+| FR-06 | Show a customer's booking history. | `/my-bookings` displays owned confirmed and cancelled bookings, including past event details, ticket quantity, booking time, and the original total. |
+| FR-07 | Cancel eligible bookings. | The owner confirms cancellation before the event starts. The server marks the booking cancelled and restores seats once. The page refreshes the booking list after success. |
+| FR-08 | Manage events. | `/admin` supports event creation, full record edits, deletion with confirmation, and positive seat increments. Duplicate codes and deletion of events with bookings return conflicts. Successful changes refresh the current results. |
 
-## Decisions awaiting confirmation
+## Business rules
 
-- Who creates and manages events, and whether the assessment requires attendee roles beyond an authenticated customer.
-- Whether tickets use general admission quantities, ticket types, or assigned seats.
-- Whether payment, temporary holds, cancellation, refunds, or confirmation messages are required.
-- Which event fields, booking limits, user journeys, and API conventions the assessment specifies.
+| ID | Rule | Acceptance check |
+| --- | --- | --- |
+| BR-01 | Tickets use general-admission quantities. Available seats and event prices are nonnegative. | Zero available seats blocks booking. PostgreSQL rejects negative inventory and prices. |
+| BR-02 | The total uses the event price when the booking is made. | Later price edits and cancellation preserve the stored booking total. |
+| BR-03 | Booking and cancellation require the event start time to be in the future. | Server-side checks reject both operations at or after the start. Only the owner can cancel a confirmed booking. |
+| BR-04 | Event codes are unique, and an event with booking history cannot be deleted. | Duplicate codes and foreign key deletion conflicts return HTTP 409. |
+| BR-05 | Search filters combine with AND. | Name and venue use case-insensitive substring matching, category uses case-insensitive equality, and date and price bounds are inclusive. Date bounds use UTC calendar days. |
+
+## API requirements
+
+These are the 11 assessment operations recorded in the project. Protected routes require a bearer token. The admin operations also require the current database role to be `admin`.
+
+| ID | Method and path | Access | Success |
+| --- | --- | --- | --- |
+| API-01 | `POST /api/auth/register` | Public | 201 · Customer identity |
+| API-02 | `POST /api/auth/login` | Public | 200 · Bearer token |
+| API-03 | `GET /api/events` | Authenticated | 200 · Upcoming events |
+| API-04 | `GET /api/events/search` | Authenticated | 200 · Matching events |
+| API-05 | `POST /api/events` | Admin | 201 · Created event |
+| API-06 | `PUT /api/events/{event_id}` | Admin | 200 · Updated event |
+| API-07 | `DELETE /api/events/{event_id}` | Admin | 204 · No response body |
+| API-08 | `POST /api/events/{event_id}/book` | Authenticated | 201 · Confirmed booking |
+| API-09 | `POST /api/events/{event_id}/add-seats` | Admin | 200 · Updated event |
+| API-10 | `GET /api/bookings/me` | Authenticated | 200 · Owned bookings with event summaries |
+| API-11 | `POST /api/bookings/{booking_id}/cancel` | Owner | 200 · Cancelled booking |
+
+**API-12** is a project addition. `GET /api/auth/me` returns the current authenticated user's identity and role. It sets `Cache-Control: no-store`.
+
+## Non-functional requirements
+
+| ID | Requirement | Acceptance criteria |
+| --- | --- | --- |
+| NFR-01 | Protect credentials and enforce access at the API. | Use Argon2, validate JWT signatures and expiry, reject unauthorized writes, and exclude password hashes from responses. Keep actual credentials outside tracked files. |
+| NFR-02 | Preserve booking and inventory integrity under contention. | One of two competing requests can take the last seat. Failed writes roll back, and concurrent cancellations restore seats once. |
+| NFR-03 | Support desktop and mobile use and keyboard interaction. | Browser tests exercise all six pages at desktop and mobile viewport sizes. Axe checks the pages and key dialogs. |
+| NFR-04 | Keep test data isolated. | Tests verify distinct application and test databases before schema writes and isolate data in disposable PostgreSQL schemas. |
+| NFR-05 | Provide reproducible development and verification commands. | Setup, migrations, tests, and the production build are documented. |
+
+## Constraints and project decisions
+
+| ID | Project decision |
+| --- | --- |
+| DEC-01 | Use FastAPI, PostgreSQL, SQLAlchemy, Alembic, and Pydantic. Use React, Vite, React Router, and Tailwind CSS on the frontend. |
+| DEC-02 | Use tab-scoped browser sessions with signed JWTs and database-backed role checks. |
+| DEC-03 | Display event times in the browser's time zone and prices without a currency symbol because the API has no currency field. |
+| DEC-04 | Keep customer and admin views separate. Protected API access follows the server rules in the API table, independent of frontend navigation. |
+
+## Out of scope
+
+Payment processing, refunds, assigned seating, temporary holds, and confirmation emails are outside the implemented scope. Event details appear in event cards and booking summaries. The assessment does not require a dedicated detail page or API.
+
+See the [architecture](ARCHITECTURE.md) and [test report](TEST_REPORT.md) for implementation and verification evidence.
