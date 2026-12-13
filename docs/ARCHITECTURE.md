@@ -34,7 +34,7 @@ Vite serves and builds the frontend. During development it proxies `/api` to Fas
 | Path | Responsibility |
 | --- | --- |
 | `frontend/src/main.jsx`, `frontend/src/pages/` | Declare routes and render landing, auth, customer, and admin views. |
-| `frontend/src/components/` | Share customer navigation, filters, ticket layout, and action dialogs. |
+| `frontend/src/components/` | Share customer navigation, event search, ticket layout, and action dialogs. |
 | `frontend/src/lib/` | Manage the browser session and map API requests and responses. |
 | `backend/app/main.py`, `backend/app/database.py` | Register routers and manage engine and request-session lifecycles. |
 | `backend/app/core/` | Configure settings, hash passwords, and issue and validate tokens. |

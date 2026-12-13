@@ -9,8 +9,8 @@ Stubs is an event booking application built with React, FastAPI, and PostgreSQL.
 | Area | Features |
 | --- | --- |
 | Public | Landing page, customer registration, and sign-in. |
-| Customer | Upcoming events, search filters, available seats, booking confirmation, and booking history with cancellation before the event starts. |
-| Admin | Event search, creation, editing, deletion, and seat additions. Deletion is blocked when an event has booking history. |
+| Customer | Upcoming events, name-or-venue search, available seats, booking confirmation, and booking history with cancellation before the event starts. |
+| Admin | Name-or-venue event search including past events, creation, editing, deletion, and seat additions. Deletion is blocked when an event has booking history. |
 
 ## Screenshots
 
@@ -124,6 +124,10 @@ To use an installed Microsoft Edge browser, set `$env:PLAYWRIGHT_CHANNEL = 'msed
 
 ## My AI Usage
 
-I used Codex to help implement the application, write and run tests, review changes against the backend contracts, and prepare this documentation. I supplied the product direction and approved the commits and pushes. The verification results are documented in the [test report](docs/TEST_REPORT.md).
+I supplied the product direction, scope decisions, and design feedback, and I approved each commit and push.
 
-The [recorded AI exchanges](prompts/) are available in the repository. The transcript identifies earlier verbatim exchanges that were unavailable and marks redacted workspace information.
+**Codex** helped implement the application and tests, review changes against the backend contracts, prepare the first documentation pass, and recover the original session history.
+
+**OpenCode** inspected the codebase, implemented and refined the customer-facing pages, diagnosed the event-visibility and stale-search problems, exercised the booking and cancellation flows in the browser, and completed the final submission pass: cleaning temporary artifacts, running the backend and browser suites and the production build, updating the documentation and AI-use record, and preserving the session transcripts.
+
+The verification results are documented in the [test report](docs/TEST_REPORT.md). The [recorded AI exchanges](prompts/) are available in the repository: the recovered Codex session log is under [`prompts/Codex/`](prompts/Codex/), and [`prompts/2026-12-13-opencode-session.md`](prompts/2026-12-13-opencode-session.md) preserves the OpenCode prompts and responses. Local account paths, credentials, tokens, and personal email addresses are redacted where they appeared.
