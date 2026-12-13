@@ -46,18 +46,12 @@
 .ticket {
   position: relative;
   width: min(100%, 480px);
-  background: var(--color-paper);
+  background: rgb(255 255 255 / 94%);
+  backdrop-filter: blur(8px);
   border: 1px solid var(--color-line);
   border-radius: 22px;
   box-shadow: 0 32px 80px -44px rgba(15, 15, 16, .32);
   animation: ticket-rise .5s cubic-bezier(.2, .8, .2, 1) both;
-}
-
-.ticket-band {
-  display: block;
-  height: 6px;
-  background: var(--color-accent);
-  border-radius: 22px 22px 0 0;
 }
 
 .ticket-intro {
@@ -293,35 +287,8 @@
   font-size: 14px;
 }
 
-.ticket-placeholder {
-  padding: 40px 38px 42px;
-  text-align: center;
-}
 
-.ticket-placeholder h1 {
-  font-size: clamp(1.8rem, 4.4vw, 2.4rem);
-}
 
-.placeholder-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  margin-top: 28px;
-}
-
-.text-link {
-  color: var(--color-muted);
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-  border-bottom: 1px solid transparent;
-}
-
-.text-link:hover {
-  color: var(--color-ink);
-  border-bottom-color: var(--color-ink);
-}
 
 @keyframes ticket-rise {
   from {
@@ -353,10 +320,6 @@
     border-radius: 18px;
   }
 
-  .ticket-band {
-    border-radius: 18px 18px 0 0;
-  }
-
   .ticket-intro {
     padding: 26px 22px 0;
   }
@@ -377,10 +340,6 @@
 
   .ticket-form {
     gap: 14px;
-  }
-
-  .ticket-placeholder {
-    padding: 30px 22px 34px;
   }
 }
 

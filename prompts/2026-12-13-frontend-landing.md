@@ -309,3 +309,73 @@ Report the commit hash, push status and any blockers. Push only related files. I
 ## Assistant
 
 I’ll review the landing and registration changes locally, exclude the design notes and generated files, then commit the related files, push to `origin/main`, and verify the result.
+
+## User
+
+Implement the Login page at `/login`.
+
+- Reuse the Register page's Digital Ticket Experience design, subtle transparency, blur, typography and reusable components.
+- Use the headline "Welcome back." and supporting text "Your next experience awaits."
+- Include email, password, password visibility toggle and sign-in button.
+- Integrate with `POST /api/auth/login` using the actual backend schemas.
+- Implement reusable authentication state, JWT handling and logout functionality.
+- Redirect customers to `/events` and admins to `/admin` using backend-verified role information.
+- Handle invalid credentials, expired tokens, validation, loading states and network failures.
+- Include registration and homepage navigation.
+- Maintain responsive layouts, accessibility and smooth interactions.
+
+Add meaningful frontend tests. Verify live API integration and production build.
+
+
+
+Do not implement dashboard pages yet or share repository source with external review providers.
+
+
+
+Do not commit or push.
+
+
+
+Provide a concise technical summary covering files changed, authentication approach, JWT handling, data flow, verification results and blockers. And on the register page also, the top in that card boundary is there, right? In that register card, it is there, right? At the top, the red color is there, right? Remove that red color attached with the border, right? Remove that, okay?
+
+## Assistant
+
+I’ll check the backend login contract and how it exposes roles, then build the matching ticket-style login page and remove the red strip from the registration card. I’ll verify the auth flow locally without using an external reviewer.
+
+## Assistant
+
+The login API returns a bearer token, and the JWT contains no role. I’ll add an authenticated identity endpoint that reads the current role from PostgreSQL, then use it to route users to `/events` or `/admin`. Those routes will show only your signed-in status and a sign-out action for now.
+
+## Assistant
+
+The production build and all 146 backend tests passed. Desktop browser checks passed for both role redirects, session restoration, sign-out, expiry, and accessibility. I’ll finish the mobile suite and the browser smoke test against live FastAPI.
+
+## Assistant
+
+Implemented `/login` with the shared digital ticket layout, password visibility, validation, loading and error states, and links to Register and Home. I removed the red strip from the Register card.
+
+[Login.jsx](C:/Users/harsh/event-ticket-booking/frontend/src/pages/Login.jsx) uses [AuthSession.jsx](C:/Users/harsh/event-ticket-booking/frontend/src/lib/AuthSession.jsx) to sign in and verify identity through the new [GET /api/auth/me](C:/Users/harsh/event-ticket-booking/backend/app/routers/auth.py) endpoint. FastAPI validates the JWT and reads the current role from PostgreSQL. Customers go to `/events` and admins to `/admin`. Both routes show session status and sign-out only.
+
+The JWT stays in tab-scoped session storage. Reload rechecks the session with FastAPI. Expiry and sign-out clear browser state. Sign-out does not revoke an already issued token on the server.
+
+**Verified** 54 desktop and mobile Playwright tests, 146 backend tests, and the production build. A live browser smoke test passed for customer sign-in, reload, and sign-out through Vite and FastAPI against isolated PostgreSQL. No blockers, commits, or pushes.
+
+## User
+
+Review the Login page, authentication session implementation and GET /api/auth/me endpoint changes. Confirm the new backend endpoint follows TDD and has meaningful tests. Verify no secrets or generated files are staged.
+
+Commit with:
+
+feat: implement login and role-based authentication sessions
+
+Co-authored-by: Codex [AI@users.noreply.github.com](mailto:AI@users.noreply.github.com)
+
+Push to origin/main and verify the remote commit and clean working tree.
+
+Do not share repository source with external review providers.
+
+Report the commit hash, push status and blockers.
+
+## Assistant
+
+I’ll review the login flow, session handling, and recorded Red–Green results locally. Then I’ll check the staged files, commit, push to `origin/main`, and verify the remote hash and working tree.

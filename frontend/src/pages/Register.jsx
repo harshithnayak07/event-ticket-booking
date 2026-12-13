@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { Check, Eye, EyeOff, Ticket } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { Check } from 'lucide-react'
 import { registerCustomer } from '../lib/api'
-import './Register.css'
+import { AuthTicket, PasswordInput } from '../components/AuthTicket'
 
 const emptyForm = { name: '', email: '', password: '', confirm: '' }
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -31,7 +31,6 @@ export function RegisterPage() {
   const [values, setValues] = useState(emptyForm)
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
-  const [visible, setVisible] = useState({ password: false, confirm: false })
   const [status, setStatus] = useState('idle')
   const formRef = useRef(null)
   const redirect = useRef(null)
@@ -93,81 +92,44 @@ export function RegisterPage() {
     'aria-describedby': errors[name] ? `${name}-error` : undefined,
   })
 
-  return <div className="register-page">
-    <header className="register-nav">
-      <Link className="brand" to="/" aria-label="Stubs home"><Ticket aria-hidden="true"/>Stubs<span>.</span></Link>
-      <Link className="register-signin" to="/login">Sign in</Link>
-    </header>
-
-    <main className="register-main">
-      <section className="ticket" aria-labelledby="register-title">
-        <span className="ticket-band" aria-hidden="true"/>
-        <div className="ticket-intro">
-          <h1 id="register-title">Your all-access pass.</h1>
-          <p className="ticket-sub">One account. Countless experiences.</p>
+  return <AuthTicket title="Your all-access pass." subtitle="One account. Countless experiences." linkTo="/login" linkLabel="Sign in">
+    {status === 'success'
+      ? <div className="ticket-success" role="status">
+          <span className="success-mark"><Check aria-hidden="true"/></span>
+          <h2>You're in.</h2>
+          <p>Taking you to sign in…</p>
         </div>
+      : <form ref={formRef} className="ticket-form" noValidate aria-busy={status === 'submitting'} onSubmit={submit}>
+          {formError && <p className="form-error" role="alert">{formError}</p>}
 
-        <div className="ticket-perforation" aria-hidden="true">
-          <span className="perf-line"/>
-          <span className="notch notch-left"/>
-          <span className="notch notch-right"/>
-        </div>
+          <div className={`field${errors.name ? ' field-invalid' : ''}`}>
+            <label htmlFor="name">Full name</label>
+            <input {...fieldProps('name')} type="text" autoComplete="name" />
+            {errors.name && <p className="field-error" id="name-error">{errors.name}</p>}
+          </div>
 
-        <div className="ticket-body">
-          {status === 'success'
-            ? <div className="ticket-success" role="status">
-                <span className="success-mark"><Check aria-hidden="true"/></span>
-                <h2>You're in.</h2>
-                <p>Taking you to sign in…</p>
-              </div>
-            : <form ref={formRef} className="ticket-form" noValidate aria-busy={status === 'submitting'} onSubmit={submit}>
-                {formError && <p className="form-error" role="alert">{formError}</p>}
+          <div className={`field${errors.email ? ' field-invalid' : ''}`}>
+            <label htmlFor="email">Email address</label>
+            <input {...fieldProps('email')} type="email" autoComplete="email" inputMode="email" spellCheck="false" />
+            {errors.email && <p className="field-error" id="email-error">{errors.email}</p>}
+          </div>
 
-                <div className={`field${errors.name ? ' field-invalid' : ''}`}>
-                  <label htmlFor="name">Full name</label>
-                  <input {...fieldProps('name')} type="text" autoComplete="name" />
-                  {errors.name && <p className="field-error" id="name-error">{errors.name}</p>}
-                </div>
+          <div className={`field${errors.password ? ' field-invalid' : ''}`}>
+            <label htmlFor="password">Password</label>
+            <PasswordInput {...fieldProps('password')} label="password" autoComplete="new-password" />
+            {errors.password && <p className="field-error" id="password-error">{errors.password}</p>}
+          </div>
 
-                <div className={`field${errors.email ? ' field-invalid' : ''}`}>
-                  <label htmlFor="email">Email address</label>
-                  <input {...fieldProps('email')} type="email" autoComplete="email" inputMode="email" spellCheck="false" />
-                  {errors.email && <p className="field-error" id="email-error">{errors.email}</p>}
-                </div>
+          <div className={`field${errors.confirm ? ' field-invalid' : ''}`}>
+            <label htmlFor="confirm">Confirm password</label>
+            <PasswordInput {...fieldProps('confirm')} label="confirm password" autoComplete="new-password" />
+            {errors.confirm && <p className="field-error" id="confirm-error">{errors.confirm}</p>}
+          </div>
 
-                <div className={`field${errors.password ? ' field-invalid' : ''}`}>
-                  <label htmlFor="password">Password</label>
-                  <div className="field-control">
-                    <input {...fieldProps('password')} type={visible.password ? 'text' : 'password'} autoComplete="new-password" />
-                    <button type="button" className="reveal" aria-pressed={visible.password}
-                      aria-label={visible.password ? 'Hide password' : 'Show password'}
-                      onClick={() => setVisible(current => ({ ...current, password: !current.password }))}>
-                      {visible.password ? <EyeOff aria-hidden="true"/> : <Eye aria-hidden="true"/>}
-                    </button>
-                  </div>
-                  {errors.password && <p className="field-error" id="password-error">{errors.password}</p>}
-                </div>
-
-                <div className={`field${errors.confirm ? ' field-invalid' : ''}`}>
-                  <label htmlFor="confirm">Confirm password</label>
-                  <div className="field-control">
-                    <input {...fieldProps('confirm')} type={visible.confirm ? 'text' : 'password'} autoComplete="new-password" />
-                    <button type="button" className="reveal" aria-pressed={visible.confirm}
-                      aria-label={visible.confirm ? 'Hide confirm password' : 'Show confirm password'}
-                      onClick={() => setVisible(current => ({ ...current, confirm: !current.confirm }))}>
-                      {visible.confirm ? <EyeOff aria-hidden="true"/> : <Eye aria-hidden="true"/>}
-                    </button>
-                  </div>
-                  {errors.confirm && <p className="field-error" id="confirm-error">{errors.confirm}</p>}
-                </div>
-
-                <button className="submit" type="submit" disabled={status === 'submitting'}>
-                  {status === 'submitting' && <span className="spinner" aria-hidden="true"/>}
-                  Create account
-                </button>
-              </form>}
-        </div>
-      </section>
-    </main>
-  </div>
+          <button className="submit" type="submit" disabled={status === 'submitting'}>
+            {status === 'submitting' && <span className="spinner" aria-hidden="true"/>}
+            Create account
+          </button>
+        </form>}
+  </AuthTicket>
 }

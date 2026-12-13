@@ -263,3 +263,21 @@ def test_authorization_rejects_customer(client, seed_user, mount_auth_probe):
     response = client.get(PROBE, headers=bearer_token(user_id))
 
     assert response.status_code == 403
+
+@pytest.mark.parametrize("role", [UserRole.CUSTOMER, UserRole.ADMIN])
+def test_current_identity_uses_database_role(client, seed_user, role):
+    user_id = seed_user(role)
+    token = client.post(LOGIN, json={"email": EMAIL, "password": PASSWORD}).json()["access_token"]
+    response = client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 200
+    assert response.json() == {"id": user_id, "name": "Test Attendee", "email": EMAIL, "role": role.value}
+
+
+def test_current_identity_rejects_expired_token(client, seed_user):
+    user_id = seed_user()
+    token = jwt.encode(
+        {"sub": str(user_id), "exp": datetime.now(timezone.utc) - timedelta(minutes=1)},
+        SIGNING_KEY,
+        algorithm=ALGORITHM,
+    )
+    assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"}).status_code == 401

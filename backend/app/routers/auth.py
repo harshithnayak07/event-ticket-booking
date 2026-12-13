@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.security import create_access_token
 from app.database import get_db
 from app.models import User
+from app.routers.dependencies import get_current_user
 from app.schemas.auth import AccessToken, LoginRequest, RegisteredUser, RegisterRequest
 from app.services.auth import DuplicateEmailError, authenticate_user, register_user
 
@@ -60,3 +61,11 @@ def login(
             headers={"WWW-Authenticate": "Bearer"},
         )
     return AccessToken(access_token=create_access_token(user.id, request.app.state.settings))
+
+
+@router.get("/me", response_model=RegisteredUser)
+def current_identity(
+    user: Annotated[User, Depends(get_current_user)], response: Response
+) -> User:
+    response.headers["Cache-Control"] = "no-store"
+    return user

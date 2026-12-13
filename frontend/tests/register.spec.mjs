@@ -76,7 +76,7 @@ test('submits the customer payload once, shows loading and success, then redirec
   await expect(page.getByText("You're in.")).toBeVisible()
   expect(body).toEqual(account)
   await expect(page).toHaveURL(/\/login$/, { timeout: 5000 })
-  await expect(page.getByText('Sign in is coming soon.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Welcome back.' })).toBeVisible()
 })
 
 test('reports a duplicate email on the email field', async ({ page }) => {

@@ -3,15 +3,20 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { LandingPage } from './App'
 import { RegisterPage } from './pages/Register'
-import { LoginPlaceholder } from './pages/LoginPlaceholder'
+import { LoginPage, SignedInRoute } from './pages/Login'
+import { AuthProvider } from './lib/AuthSession'
 import './styles.css'
 
 createRoot(document.getElementById('root')).render(
   <BrowserRouter>
-    <Routes>
-      <Route path="/" element={<LandingPage/>}/>
-      <Route path="/register" element={<RegisterPage/>}/>
-      <Route path="/login" element={<LoginPlaceholder/>}/>
-    </Routes>
+    <AuthProvider>
+      <Routes>
+        <Route path="/" element={<LandingPage/>}/>
+        <Route path="/register" element={<RegisterPage/>}/>
+        <Route path="/login" element={<LoginPage/>}/>
+        <Route path="/events" element={<SignedInRoute role="customer"/>}/>
+        <Route path="/admin" element={<SignedInRoute role="admin"/>}/>
+      </Routes>
+    </AuthProvider>
   </BrowserRouter>
 )
