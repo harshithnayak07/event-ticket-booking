@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 import { AuthTicket, PasswordInput } from '../components/AuthTicket'
 import { rolePath, useAuth } from '../lib/AuthSession'
 
@@ -81,14 +81,9 @@ export function LoginPage() {
 }
 
 export function SignedInRoute({ role, children }) {
-  const { user, logout, restoring, restoreError } = useAuth()
+  const { user, restoring, restoreError } = useAuth()
   if (restoring) return <AuthTicket title="Checking your session"><p role="status">Please wait…</p></AuthTicket>
   if (restoreError || !user) return <Navigate replace to="/login" />
   if (user.role !== role) return <Navigate replace to={rolePath(user)} />
-  if (children) return children
-  return <AuthTicket title={role === 'admin' ? 'Admin' : 'Events'}>
-    <p>Signed in as {user.name}.</p>
-    <button className="submit" onClick={logout}>Sign out</button>
-    <Link className="register-signin" to="/">Back to home</Link>
-  </AuthTicket>
+  return children
 }

@@ -510,3 +510,83 @@ Implemented the protected My Bookings page at `/my-bookings`. It shares the cust
 **Verified:** 74 desktop and mobile Playwright tests, 147 backend tests, and the production build passed. Axe reported zero violations on the page and dialog at both tested sizes. A live browser test against FastAPI and isolated PostgreSQL confirmed that cancelling two tickets changed the booking to **Cancelled** and restored availability from two seats to four.
 
 No blockers, commits, pushes, or external review.
+
+## User
+
+Review the My Bookings page, cancellation functionality, updated booking response schema and related tests. Confirm backend changes follow TDD. Exclude secrets and generated files.
+
+
+
+Commit with:
+
+
+
+feat: implement customer booking history and cancellation
+
+
+
+Co-authored-by: Codex [AI@users.noreply.github.com](mailto:AI@users.noreply.github.com)
+
+
+
+Push to origin/main and verify the remote commit and clean working tree. Report the commit hash and blockers.
+
+Implement the protected Admin Dashboard at `/admin`.
+
+
+
+**Design**
+
+- Follow the existing Stubs design system, typography and Ferrari red.
+- Create a professional admin sidebar, responsive event management table and clean action dialogs.
+- Maintain subtle transparency, consistent spacing and smooth interactions.
+
+**Functionality**
+
+- Display events using the existing event APIs.
+- Provide search and filtering.
+- Create events using `POST /api/events`.
+- Edit events using `PUT /api/events/:id`.
+- Delete events using `DELETE /api/events/:id` with confirmation.
+- Add seats using `POST /api/events/:id/add-seats`.
+- Include event code, name, venue, category, date/time, ticket price and available seats in the appropriate forms.
+- Handle duplicate event codes, invalid inputs, deletion conflicts and API failures.
+- Refresh event data after successful operations.
+- Enforce admin-only navigation and route access using existing authentication state.
+- Include logout, loading, empty and error states.
+
+Use actual backend schemas. Do not fabricate statistics or event data. Do not add unnecessary features.
+
+
+
+Add meaningful frontend tests. Verify all four admin operations against FastAPI and isolated PostgreSQL, customer access restrictions, accessibility, responsive layouts and production build.
+
+
+
+Do not commit or push. No external review providers.
+
+
+
+Provide a concise technical summary covering files changed, approach, data flow, verification results, limitations and blockers.
+
+## Assistant
+
+I’ll review and publish My Bookings first, then build the Admin Dashboard as a separate set of uncommitted changes. All review and verification will stay local.
+
+## Assistant
+
+My Bookings is on `origin/main` at `692d09c`. The remote hash matched and the working tree was clean before admin work began. The new backend test failed before the event summary was added and passed afterward. All 39 booking tests passed on rerun.
+
+## Assistant
+
+The admin page now shares the Events filters and uses the search endpoint so admins can manage past events as well as upcoming ones. The production build passed. I’ll verify all four actions against FastAPI and confirm that customer credentials receive `403` for each write endpoint.
+
+## Assistant
+
+**My Bookings** was pushed to `origin/main` as `692d09cac6c0eede769df1182d7f5634bdcbdb84`. I verified the remote hash and a clean working tree before starting admin work. The booking response test failed for the missing event summary before implementation and passed afterward. All 39 booking tests passed on rerun. Secrets and generated files were excluded.
+
+**Admin Dashboard** is implemented at `/admin` and remains uncommitted. [Admin.jsx](C:/Users/harsh/event-ticket-booking/frontend/src/pages/Admin.jsx) provides role-gated navigation, shared search filters, a responsive table, and logout. [AdminEventDialog.jsx](C:/Users/harsh/event-ticket-booking/frontend/src/components/AdminEventDialog.jsx) and [adminEvents.js](C:/Users/harsh/event-ticket-booking/frontend/src/lib/adminEvents.js) use the existing API schemas to create, edit, delete, and add seats, then refresh the active search.
+
+**Verified** 84 desktop and mobile Playwright tests and the production build passed. Axe reported zero violations for the admin table and dialog at both tested sizes. A live browser test passed all four operations against FastAPI and isolated PostgreSQL. Customer credentials received `403` from all four write endpoints.
+
+**Limitation:** The existing edit API replaces the full event record without a version check, so a stale edit can overwrite a concurrent change. No blockers or external review.
