@@ -6,7 +6,7 @@ import { formatPrice, listEvents } from '../lib/events'
 import { CustomerNav } from '../components/CustomerNav'
 import { useEventClock } from '../lib/useEventClock'
 
-import { EventFilters } from '../components/EventFilters'
+import { EventSearch } from '../components/EventSearch'
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })
@@ -17,7 +17,7 @@ function EventCard({ event, started, open }) {
   return <li className="event-card">
     <div className="event-card-main">
       <p className="event-category">{event.category}</p>
-      <h3>{event.name}</h3>
+      <h2>{event.name}</h2>
       <p className="event-meta"><MapPin aria-hidden="true"/>{event.venue}</p>
       <p className="event-meta"><CalendarDays aria-hidden="true"/>
         <time dateTime={event.event_datetime}>{dateFormat.format(date)} · {timeFormat.format(date)}</time>
@@ -76,17 +76,17 @@ export function EventsPage() {
   return <div className="events-page">
     <CustomerNav skipLabel="Skip to events"/>
     <main id="customer-main" tabIndex="-1" className="events-main">
-      <h1>Find your event</h1>
-      <EventFilters apply={setFilters}/>
+      <EventSearch apply={setFilters}/>
       <section aria-labelledby="events-title">
-        <h2 id="events-title" ref={resultsTitle} tabIndex="-1">{searching ? 'Search results' : 'Upcoming events'}</h2>
+        <h1 className="event-results-title" id="events-title" ref={resultsTitle}
+          tabIndex="-1">{searching ? 'Search results' : 'Upcoming events'}</h1>
         {result.status === 'loading' && <p role="status">Loading events…</p>}
         {result.status === 'error' && <div className="event-state">
           <p role="alert">We couldn’t load events.</p>
           <button className="event-secondary" onClick={refresh}>Try again</button>
         </div>}
         {result.status === 'ready' && !result.events.length && <p className="event-state" role="status">
-          {searching ? 'No events match your filters.' : 'No upcoming events are available.'}
+          {searching ? 'No upcoming events match your search.' : 'No upcoming events are available.'}
         </p>}
         {result.status === 'ready' && result.events.length > 0 && <ul className="event-grid" role="list">
           {result.events.map(event => <EventCard key={event.id} event={event} open={open}

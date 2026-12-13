@@ -2,7 +2,7 @@
 
 from datetime import datetime, time, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -61,6 +61,13 @@ def list_upcoming_events(session: Session) -> list[Event]:
 
 def search_events(session: Session, filters: EventSearch) -> list[Event]:
     statement = select(Event).order_by(Event.event_datetime, Event.id)
+    if filters.upcoming_only:
+        statement = statement.where(Event.event_datetime >= datetime.now(timezone.utc))
+    if filters.q is not None:
+        statement = statement.where(or_(
+            Event.name.icontains(filters.q, autoescape=True),
+            Event.venue.icontains(filters.q, autoescape=True),
+        ))
     if filters.name is not None:
         statement = statement.where(Event.name.icontains(filters.name, autoescape=True))
     if filters.venue is not None:

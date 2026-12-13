@@ -276,6 +276,24 @@ def test_search_combines_filters(client, search_catalog, customer_headers):
     assert {event["event_code"] for event in response.json()} == {"MATCH", "UPPER-BOUND"}
 
 
+def test_single_search_matches_name_or_venue_and_can_limit_to_upcoming(
+    client, seed_event, customer_headers, today
+):
+    by_name = seed_event(event_code="FIND-NAME", name="Jazz Night", venue="Main Hall")
+    by_venue = seed_event(event_code="FIND-VENUE", name="Film Night", venue="Jazz Hall")
+    past = seed_event(event_code="FIND-PAST", name="Jazz Workshop",
+                      event_datetime=(today - timedelta(days=1)).isoformat())
+    seed_event(event_code="FIND-CATEGORY", name="Other", venue="Other Hall", category="Jazz")
+
+    for filters, expected in [
+        ({"q": "jAzZ"}, {by_name, by_venue, past}),
+        ({"q": "jAzZ", "upcoming_only": "true"}, {by_name, by_venue}),
+    ]:
+        response = client.get(f"{EVENTS}/search", params=filters, headers=customer_headers)
+        assert response.status_code == 200
+        assert {row["id"] for row in response.json()} == expected
+
+
 def test_search_treats_wildcards_as_literal_text(client, seed_event, customer_headers):
     seed_event(event_code="PERCENT", name="50% Jazz", venue="Room_1")
     seed_event(event_code="OTHER", name="500 Jazz", venue="Room01")

@@ -76,9 +76,9 @@ test('filters events, validates input and reports duplicate codes and deletion c
   await page.route('**/api/events/search**', route => route.fulfill({ json: [event] }))
   await page.route('**/api/events/17', route => route.fulfill({ status: 409 }))
   await page.goto('/admin')
-  await page.getByLabel('Category', { exact: true }).fill('Music')
-  const searched = page.waitForRequest(request => new URL(request.url()).searchParams.get('category') === 'Music')
-  await page.getByRole('button', { name: 'Search events' }).click()
+  const searched = page.waitForRequest(request => new URL(request.url()).searchParams.get('q') === 'Hall')
+  await expect(page.getByRole('searchbox')).toHaveCount(1)
+  await page.getByRole('searchbox', { name: 'Event name or venue' }).fill('Hall')
   await searched
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
   const dialog = page.getByRole('dialog')

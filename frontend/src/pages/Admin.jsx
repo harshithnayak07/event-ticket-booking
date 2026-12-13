@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CalendarDays, Ticket } from 'lucide-react'
 import { Link, NavLink } from 'react-router-dom'
 import { AdminEventDialog } from '../components/AdminEventDialog'
-import { EventFilters } from '../components/EventFilters'
+import { EventSearch } from '../components/EventSearch'
 import { useAuth } from '../lib/AuthSession'
 import { loadAdminEvents } from '../lib/adminEvents'
 import { formatPrice } from '../lib/events'
@@ -71,7 +71,7 @@ export function AdminPage() {
         <h1>Manage events</h1>
         <button className="button" ref={createButton} onClick={e => open('create', null, e.currentTarget)}>Create event</button>
       </header>
-      <EventFilters apply={setFilters}/>
+      <EventSearch apply={setFilters} live/>
       {notice && <p className="admin-feedback" role="status">{notice}</p>}
       {result.status === 'loading' && <p className="admin-feedback" role="status">Loading events…</p>}
       {result.status === 'error' && <div className="event-state admin-feedback">
@@ -79,7 +79,7 @@ export function AdminPage() {
         <button className="event-secondary" onClick={() => setRevision(value => value + 1)}>Try again</button>
       </div>}
       {result.status === 'ready' && !result.events.length && <p className="event-state admin-feedback" role="status">
-        {Object.keys(filters).length ? 'No events match your filters.' : 'No events have been created.'}
+        {Object.keys(filters).length ? 'No events match your search.' : 'No events have been created.'}
       </p>}
       {result.status === 'ready' && result.events.length > 0 && <div className="admin-table-wrap" role="region" aria-label="Event management table" tabIndex="0">
         <table aria-label="Events" className="admin-table">

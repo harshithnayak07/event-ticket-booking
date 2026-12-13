@@ -86,7 +86,7 @@ export function AdminEventDialog({ action, event, request, close, updated }) {
               {...(name === 'seats_available' ? { min: '0', max: '2147483647', step: '1' } : {})}/>
           </label>)}
         </div>
-        <p className="event-muted">Enter the event time in your browser’s local time zone.</p>
+        <p className="event-muted">Use your local time zone. Only upcoming events appear in customer listings.</p>
       </>}
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="event-actions">

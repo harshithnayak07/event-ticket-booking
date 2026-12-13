@@ -40,6 +40,8 @@ class EventResponse(BaseModel):
 class EventSearch(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    q: EventText | None = None
+    upcoming_only: bool = False
     name: EventText | None = None
     venue: EventText | None = None
     category: EventText | None = None

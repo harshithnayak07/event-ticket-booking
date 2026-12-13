@@ -87,7 +87,7 @@ The [requirements](REQUIREMENTS.md#api-requirements) list each route and its acc
 
 An unauthenticated or expired bearer token receives 401 on protected routes. Role and booking ownership failures receive 403. Missing resources receive 404 where applicable. Duplicate email or event code, inventory conflicts, and deletion restrictions use 409. Input validation uses 422.
 
-`GET /api/events` lists upcoming events. Search also considers past events and returns results ordered by start time and ID. `GET /api/bookings/me` joins the related event into the booking query with SQLAlchemy `joinedload`. The API returns the event name, venue, category, and start time alongside each booking, including past events.
+`GET /api/events` lists upcoming events. Both dashboards send a single `q` term to `GET /api/events/search`, which matches the event name or venue. The customer dashboard sends `upcoming_only=true`, and the admin dashboard searches past and upcoming events. Results are ordered by start time and ID. `GET /api/bookings/me` joins the related event into the booking query with SQLAlchemy `joinedload`. The API returns the event name, venue, category, and start time alongside each booking, including past events.
 
 ## Authentication and security
 

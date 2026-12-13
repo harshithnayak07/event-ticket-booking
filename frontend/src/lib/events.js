@@ -12,7 +12,7 @@ export function totalPrice(price, quantity) {
 
 export async function listEvents(request, filters, signal) {
   const query = new URLSearchParams(filters).toString()
-  const response = await request(query ? `/api/events/search?${query}` : '/api/events', { signal })
+  const response = await request(query ? `/api/events/search?${query}&upcoming_only=true` : '/api/events', { signal })
   if (!response.ok) throw new Error('Unable to load events.')
   return response.json()
 }

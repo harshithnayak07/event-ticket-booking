@@ -15,7 +15,7 @@ async function session(page, role = 'customer') {
   return token
 }
 
-test('shows live events and sends only the backend search fields, then clears filters', async ({ page }) => {
+test('shows upcoming events and searches by one name or venue field', async ({ page }) => {
   const token = await session(page)
   await page.route(eventsPath, route => {
     expect(route.request().headers().authorization).toBe(`Bearer ${token}`)
@@ -23,20 +23,20 @@ test('shows live events and sends only the backend search fields, then clears fi
   })
   await page.route('**/api/events/search?*', route => {
     expect(Object.fromEntries(new URL(route.request().url()).searchParams)).toEqual({
-      name: 'Piano', venue: 'Hall', category: 'Music', start_date: '2099-08-01', end_date: '2099-08-30',
-      min_price: '10', max_price: '30',
+      q: 'Hall', upcoming_only: 'true',
     })
     return route.fulfill({ json: [] })
   })
   await page.goto('/events')
   await expect(page.getByRole('heading', { name: featured.name })).toBeVisible()
-  for (const [label, value] of Object.entries({
-    'Event name': 'Piano', Venue: 'Hall', Category: 'Music', 'From date': '2099-08-01',
-    'To date': '2099-08-30', 'Minimum price': '10', 'Maximum price': '30',
-  })) await page.getByLabel(label, { exact: true }).fill(value)
+  await expect(page.getByRole('heading', { name: 'Find your event' })).toHaveCount(0)
+  await expect(page.getByRole('searchbox')).toHaveCount(1)
+  const search = page.getByRole('searchbox', { name: 'Event name or venue' })
+  await search.fill('Hall')
   await page.getByRole('button', { name: 'Search events' }).click()
-  await expect(page.getByText('No events match your filters.')).toBeVisible()
-  await page.getByRole('button', { name: 'Clear filters' }).click()
+  await expect(page.getByText('No upcoming events match your search.')).toBeVisible()
+  await search.fill('')
+  await page.getByRole('button', { name: 'Search events' }).click()
   await expect(page.getByRole('heading', { name: featured.name })).toBeVisible()
 })
 
@@ -93,7 +93,7 @@ test('refreshes after an inventory conflict and expires the session on a later A
   await expect(dialog.getByText('1 seat available')).toBeVisible()
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await page.route(eventsPath, route => route.fulfill({ status: 401 }))
-  await page.getByRole('button', { name: 'Clear filters' }).click()
+  await page.getByRole('button', { name: 'Search events' }).click()
   await expect(page).toHaveURL(/\/login$/)
   await expect(page.getByRole('alert')).toContainText('Your session expired')
 })

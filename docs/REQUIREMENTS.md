@@ -21,7 +21,7 @@ The recorded Incubyte assessment scope comprises 11 API operations and six pages
 | FR-01 | Provide a public entry point. | `/` displays the landing page and links to customer registration. |
 | FR-02 | Create customer accounts. | `/register` submits a name, email, and password. A valid request creates a customer. An existing email returns a conflict. Public registration rejects role fields. |
 | FR-03 | Authenticate and route users by role. | `/login` returns a signed bearer token through the API. The client verifies identity using the protected identity endpoint and routes customers to `/events` and administrators to `/admin`. Sign-out clears the browser session. |
-| FR-04 | List and search events. | `/events` shows upcoming events and their venue, category, time, price, and available seats. Search supports name, venue, category, date range, and price range. The admin catalogue also supports past events. |
+| FR-04 | List and search events. | `/events` shows upcoming events and their venue, category, time, price, and available seats. Both catalogues offer a single name-or-venue search field. The admin catalogue also includes past events. |
 | FR-05 | Reserve tickets. | The customer selects a positive whole number of tickets. The server records the booking and reduces inventory atomically. Invalid quantities, started events, and insufficient inventory do not create a booking. |
 | FR-06 | Show a customer's booking history. | `/my-bookings` displays owned confirmed and cancelled bookings, including past event details, ticket quantity, booking time, and the original total. |
 | FR-07 | Cancel eligible bookings. | The owner confirms cancellation before the event starts. The server marks the booking cancelled and restores seats once. The page refreshes the booking list after success. |
@@ -35,7 +35,7 @@ The recorded Incubyte assessment scope comprises 11 API operations and six pages
 | BR-02 | The total uses the event price when the booking is made. | Later price edits and cancellation preserve the stored booking total. |
 | BR-03 | Booking and cancellation require the event start time to be in the future. | Server-side checks reject both operations at or after the start. Only the owner can cancel a confirmed booking. |
 | BR-04 | Event codes are unique, and an event with booking history cannot be deleted. | Duplicate codes and foreign key deletion conflicts return HTTP 409. |
-| BR-05 | Search filters combine with AND. | Name and venue use case-insensitive substring matching, category uses case-insensitive equality, and date and price bounds are inclusive. Date bounds use UTC calendar days. |
+| BR-05 | The shared search matches either the name or venue. | The `q` parameter matches a case-insensitive substring in either field. The API still accepts explicit filters, combines them with AND, and applies inclusive price and UTC date bounds. The customer UI requests upcoming results only. |
 
 ## API requirements
 
