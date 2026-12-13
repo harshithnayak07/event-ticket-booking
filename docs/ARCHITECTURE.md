@@ -14,6 +14,12 @@ Browser (React) → HTTP/JSON → FastAPI router → service → SQLAlchemy → 
 
 React renders event and booking views and sends requests to FastAPI. Vite handles frontend development and builds. Tailwind CSS provides styling. FastAPI is the authority for identity, permissions, and booking decisions. PostgreSQL stores durable application state. Alembic manages database schema revisions.
 
+## Public frontend
+
+The public landing route lives in `frontend/src/main.jsx`. React Router mounts `LandingPage` at `/`. Its navigation uses native fragment links so section destinations can be bookmarked. The page renders from local content and assets. `components/Hero.jsx` owns headline timing, `components/Categories.jsx` handles rail input, and `src/styles.css` defines typography, colors, layout and motion. The CTA uses the Radix Slot-based shadcn/ui Button adapted from the [21st.dev Editorial Image Hero](https://21st.dev/@felipemenezes098/components/hero-07). The navbar stays sticky and fully transparent over the hero, then switches to dark text with a soft white scrim once the hero leaves the viewport. The hero fills the viewport width and height with the stage photograph from `public/photos`. On pointer devices, wheel scrolling eases to its target; touch and reduced-motion users keep native scrolling.
+
+The landing navigation links to the registration route at `/register` in `frontend/src/pages/Register.jsx` with scoped styles in `Register.css`. The form validates locally, then calls `registerCustomer` from `src/lib/api.js`, which posts `name`, `email`, and `password` to `POST /api/auth/register`. The dev server proxies `/api` to `http://127.0.0.1:8000` unless `VITE_API_PROXY` overrides it, and `VITE_API_BASE_URL` can point the client at another origin at build time. A 201 response shows a confirmation and redirects to `/login`; 409 sets an email error, 422 shows a form-level message, and network or server failures keep the form editable. The client never sends a role, so the backend creates customer accounts only. `/login` renders a short placeholder until the sign-in page is built.
+
 ## Backend responsibilities
 
 | Location | Responsibility |
