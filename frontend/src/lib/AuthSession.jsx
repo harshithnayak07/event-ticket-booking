@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect, useState } from 'react'
-import { authenticate, getIdentity } from './api'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { apiBaseUrl, authenticate, getIdentity } from './api'
 
 const Session = createContext(null)
 const KEY = 'stubs.accessToken'
@@ -24,18 +24,18 @@ export function AuthProvider({ children }) {
   const [restoreError, setRestoreError] = useState(false)
   const [retryCount, setRetryCount] = useState(0)
 
-  function logout() {
+  const logout = useCallback(() => {
     sessionStorage.removeItem(KEY)
     setToken(null)
     setUser(null)
     setNotice('')
     setRestoreError(false)
-  }
+  }, [])
 
-  function expire() {
+  const expire = useCallback(() => {
     logout()
     setNotice('Your session expired. Sign in again.')
-  }
+  }, [logout])
 
   useEffect(() => {
     if (!token) return
@@ -60,7 +60,17 @@ export function AuthProvider({ children }) {
       controller.abort()
       clearTimeout(timer)
     }
-  }, [token, user, retryCount])
+  }, [token, user, retryCount, expire])
+
+  const authorizedFetch = useCallback(async (path, options) => {
+    const response = await fetch(`${apiBaseUrl}${path}`, {
+      ...options,
+      headers: { ...options?.headers, Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    })
+    if (response.status === 401 && !options?.signal?.aborted) expire()
+    return response
+  }, [token, expire])
 
   async function signIn(credentials, signal) {
     const accessToken = await authenticate(credentials, signal)
@@ -78,7 +88,7 @@ export function AuthProvider({ children }) {
     setRetryCount(count => count + 1)
   }
 
-  return <Session.Provider value={{ user, notice, signIn, logout, retry, restoreError, restoring: Boolean(token && !user && !restoreError) }}>
+  return <Session.Provider value={{ user, notice, signIn, logout, retry, authorizedFetch, restoreError, restoring: Boolean(token && !user && !restoreError) }}>
     {children}
   </Session.Provider>
 }

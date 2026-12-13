@@ -1,4 +1,4 @@
-const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')
+export const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')
 
 export class RegistrationError extends Error {
   constructor(kind, status = 0) {
@@ -12,7 +12,7 @@ export class RegistrationError extends Error {
 export async function registerCustomer({ name, email, password }) {
   let response
   try {
-    response = await fetch(`${baseUrl}/api/auth/register`, {
+    response = await fetch(`${apiBaseUrl}/api/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ name, email, password }),
@@ -35,7 +35,7 @@ export async function registerCustomer({ name, email, password }) {
 async function authRequest(path, options, unauthorized) {
   let response
   try {
-    response = await fetch(`${baseUrl}/api/auth/${path}`, options)
+    response = await fetch(`${apiBaseUrl}/api/auth/${path}`, options)
   } catch (error) {
     if (options.signal?.aborted) throw error
     throw new RegistrationError('network')

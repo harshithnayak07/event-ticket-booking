@@ -80,11 +80,12 @@ export function LoginPage() {
   </AuthTicket>
 }
 
-export function SignedInRoute({ role }) {
+export function SignedInRoute({ role, children }) {
   const { user, logout, restoring, restoreError } = useAuth()
   if (restoring) return <AuthTicket title="Checking your session"><p role="status">Please wait…</p></AuthTicket>
   if (restoreError || !user) return <Navigate replace to="/login" />
   if (user.role !== role) return <Navigate replace to={rolePath(user)} />
+  if (children) return children
   return <AuthTicket title={role === 'admin' ? 'Admin' : 'Events'}>
     <p>Signed in as {user.name}.</p>
     <button className="submit" onClick={logout}>Sign out</button>

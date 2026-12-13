@@ -379,3 +379,87 @@ Report the commit hash, push status and blockers.
 ## Assistant
 
 I’ll review the login flow, session handling, and recorded Red–Green results locally. Then I’ll check the staged files, commit, push to `origin/main`, and verify the remote hash and working tree.
+
+## User
+
+Implement the protected customer Events Dashboard at `/events`.
+
+
+
+**Design**
+
+- Continue the existing Stubs design system, Ferrari red, typography, subtle transparency and smooth interactions.
+- Sticky navbar with Events, My Bookings, user profile and logout.
+- Clean search and filter section with responsive event cards.
+- Display event name, category, venue, date, time, ticket price and available seats.
+- Use a premium ticket-inspired card design without excessive decoration.
+
+**Functionality**
+
+- Fetch upcoming events using `GET /api/events`.
+- Integrate `GET /api/events/search` with name, venue, category, date range and price range filters.
+- Provide clear filters and loading, empty and error states.
+- Implement a booking dialog with ticket quantity, available seats, total price and confirmation.
+- Integrate `POST /api/events/:id/book`.
+- Disable booking for sold-out and already-started events.
+- Handle invalid quantities, insufficient seats and API errors.
+- Refresh event availability after successful booking.
+- Reuse existing authentication state and JWT handling.
+
+Use actual backend schemas. Do not fabricate event data or statistics.
+
+
+
+Add meaningful frontend tests and verify live API integration, responsive layouts, accessibility and production build.
+
+
+
+Do not implement My Bookings or Admin Dashboard yet. Do not commit or push. No external review providers.
+
+
+
+Provide a concise technical summary covering files changed, implementation approach, data flow, verification results and blockers.Actually, I'm also given the design, so can you evaluate once? If it is okay, you can go through my design. If you want to change or modify anything in the design, you can change it. You have complete freedom in UI/UX design.
+
+## Assistant
+
+I’ll evaluate the dashboard design against the existing Stubs pages and use the 21st UI Build skill for the implementation. I’ll check the event and booking schemas first so the filters and ticket dialog match the backend.
+
+## Assistant
+
+Your layout fits the booking flow. I’ll keep search and filters above the event cards, with ticket quantity and confirmation in a focused dialog. The backend has no currency field, so I’ll display the returned prices without assuming a currency. My Bookings will appear in the navbar as unavailable until that page is built.
+
+## Assistant
+
+The dashboard now lists and filters backend events, and the booking flow refreshes availability after confirmation or an inventory conflict. Axe caught a mismatch between the profile control’s visible text and accessible name, which I corrected. I’ll rerun the browser suite and verify booking against isolated PostgreSQL.
+
+## Assistant
+
+The live browser test signed in, searched for an event, booked two tickets, and confirmed the seat count dropped from four to two. All 85 backend event and booking tests passed, and Axe passed for the dashboard and dialog at both tested viewport sizes. The remaining browser regression tests are still running.
+
+## Assistant
+
+Implemented the protected customer dashboard at `/events`. It follows your layout with sticky navigation, filters above responsive ticket cards, and a booking dialog. **My Bookings** appears as unavailable, and prices display without a currency symbol because the API supplies no currency.
+
+- [Events.jsx](C:/Users/harsh/event-ticket-booking/frontend/src/pages/Events.jsx) and [Events.css](C:/Users/harsh/event-ticket-booking/frontend/src/pages/Events.css) render event details, availability, filters, and loading, empty, and error states.
+- [BookingDialog.jsx](C:/Users/harsh/event-ticket-booking/frontend/src/components/BookingDialog.jsx) validates quantities, shows the estimated and confirmed totals, and refreshes availability after booking or an inventory conflict. Sold-out and started events cannot be booked from the dashboard.
+- [events.js](C:/Users/harsh/event-ticket-booking/frontend/src/lib/events.js) uses the existing authenticated session for list, search, and booking requests. A protected `401` clears the session and returns the customer to sign-in.
+
+**Verified** 64 desktop and mobile Playwright tests, 85 backend event and booking tests, and the production build. Axe passed for the dashboard and dialog at both tested viewport sizes. A live browser test against FastAPI and isolated PostgreSQL confirmed search, booking, and the seat count dropping from four to two.
+
+No blockers, commits, pushes, or external review.
+
+## User
+
+Review the Events Dashboard, search filters, booking dialog and related tests. Exclude secrets and generated files.
+
+Commit with:
+
+feat: implement customer events dashboard and ticket booking
+
+Co-authored-by: Codex [AI@users.noreply.github.com](mailto:AI@users.noreply.github.com)
+
+Push to origin/main and verify the remote commit and clean working tree. Report the commit hash and blockers.
+
+## Assistant
+
+I’ll review the dashboard, filters, booking dialog, and tests locally. Then I’ll check that the staged set excludes secrets and generated files, commit, push, and verify `origin/main`.
