@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { CalendarDays, MapPin, Ticket } from 'lucide-react'
+import { CalendarDays, MapPin } from 'lucide-react'
 import { BookingDialog } from '../components/BookingDialog'
 import { useAuth } from '../lib/AuthSession'
 import { formatPrice, listEvents } from '../lib/events'
-import './Events.css'
+import { CustomerNav } from '../components/CustomerNav'
+import { useEventClock } from '../lib/useEventClock'
 
 const fields = [
   ['name', 'Event name', 'search'], ['venue', 'Venue', 'text'], ['category', 'Category', 'text'],
@@ -70,12 +70,11 @@ function EventCard({ event, started, open }) {
 }
 
 export function EventsPage() {
-  const { user, logout, authorizedFetch } = useAuth()
+  const { authorizedFetch } = useAuth()
   const [filters, setFilters] = useState({})
   const [result, setResult] = useState({ events: [], status: 'loading' })
   const [revision, setRevision] = useState(0)
   const [selected, setSelected] = useState(null)
-  const [now, setNow] = useState(Date.now)
   const trigger = useRef(null)
   const resultsTitle = useRef(null)
   const refresh = () => setRevision(value => value + 1)
@@ -91,19 +90,10 @@ export function EventsPage() {
     return () => controller.abort()
   }, [authorizedFetch, filters, revision])
 
-  const starts = result.events.map(event => Date.parse(event.event_datetime)).filter(start => start > now)
-  const nextStart = starts.reduce((nearest, start) => Math.min(nearest, start), Infinity)
-  useEffect(() => {
-    if (!Number.isFinite(nextStart)) return
-    const timer = setTimeout(() => setNow(Date.now()), Math.min(Math.max(0, nextStart - Date.now()), 2_147_483_647))
-    return () => clearTimeout(timer)
-  }, [nextStart, now])
+  const now = useEventClock(result.events.map(event => event.event_datetime))
 
   function open(event, button) {
-    if (Date.parse(event.event_datetime) <= Date.now()) {
-      setNow(Date.now())
-      return
-    }
+    if (Date.parse(event.event_datetime) <= Date.now()) return
     trigger.current = button
     setSelected(event)
   }
@@ -120,21 +110,8 @@ export function EventsPage() {
   const missing = selected && result.status === 'ready' && !result.events.some(event => event.id === selected.id)
 
   return <div className="events-page">
-    <a className="skip" href="#events-main">Skip to events</a>
-    <header className="events-nav">
-      <Link className="brand" to="/" aria-label="Stubs home"><Ticket aria-hidden="true"/>Stubs<span>.</span></Link>
-      <nav aria-label="Customer navigation">
-        <Link to="/events" aria-current="page">Events</Link>
-        <span aria-disabled="true" title="My Bookings is not available yet">My Bookings</span>
-      </nav>
-      <div className="events-account">
-        <details><summary aria-label={`User profile for ${user.name}`}>{user.name}</summary><div className="event-profile">
-          <p>Signed in as {user.name}.</p><p>{user.email}</p>
-        </div></details>
-        <button className="event-secondary" onClick={logout}>Sign out</button>
-      </div>
-    </header>
-    <main id="events-main" tabIndex="-1" className="events-main">
+    <CustomerNav skipLabel="Skip to events"/>
+    <main id="customer-main" tabIndex="-1" className="events-main">
       <h1>Find your event</h1>
       <Filters apply={setFilters}/>
       <section aria-labelledby="events-title">

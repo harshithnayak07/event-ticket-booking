@@ -32,3 +32,16 @@ class BookingResponse(BaseModel):
     total_price: Decimal
     booked_at: AwareDatetime
     status: BookingStatus
+
+
+class BookedEventSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    name: str
+    venue: str
+    category: str
+    event_datetime: AwareDatetime
+
+
+class BookingListItem(BookingResponse):
+    event: BookedEventSummary

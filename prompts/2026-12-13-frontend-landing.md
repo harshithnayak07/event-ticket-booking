@@ -463,3 +463,50 @@ Push to origin/main and verify the remote commit and clean working tree. Report 
 ## Assistant
 
 I’ll review the dashboard, filters, booking dialog, and tests locally. Then I’ll check that the staged set excludes secrets and generated files, commit, push, and verify `origin/main`.
+
+## User
+
+Implement the protected My Bookings page at `/my-bookings`.
+
+- Reuse the existing customer navbar and Stubs design system.
+- Display bookings using a premium digital ticket-inspired layout.
+- Show event details, booking ID, ticket quantity, total price, booking date and confirmed/cancelled status.
+- Integrate `GET /api/bookings/me`.
+- Integrate `POST /api/bookings/:id/cancel` with a confirmation dialog.
+- Allow cancellation only for confirmed bookings before the event starts.
+- Refresh booking data after successful cancellation.
+- Handle loading, empty, error and expired-session states.
+- Enable My Bookings navigation and provide navigation back to Events.
+- Use actual backend schemas and preserve responsive layouts, accessibility and smooth interactions.
+
+Add meaningful frontend tests. Verify live booking cancellation, restored seat availability, responsive behavior and production build.
+
+
+
+Do not implement Admin Dashboard yet. Do not commit or push. No external review providers.
+
+
+
+Provide a concise technical summary covering files changed, approach, data flow, verification results and blockers.
+
+## Assistant
+
+I’ll check what the bookings endpoint returns, then build the ticket layout using the existing customer navbar. I’ll verify cancellation and restored seats against an isolated PostgreSQL schema.
+
+## Assistant
+
+The bookings API returns an event ID, and the events list only includes upcoming events. I’ll add a small event summary to each booking response so past bookings still show their details and the page can determine when cancellation closes.
+
+## Assistant
+
+The live browser test cancelled a two-ticket booking, showed its updated status, and returned to Events where availability rose from two seats to four. The production build and all 147 backend tests passed. The mobile browser regression suite is still running.
+
+## Assistant
+
+Implemented the protected My Bookings page at `/my-bookings`. It shares the customer navbar with Events and displays event details, booking ID, quantity, total price, booking date, and status on responsive ticket cards. [MyBookings.jsx](C:/Users/harsh/event-ticket-booking/frontend/src/pages/MyBookings.jsx)
+
+`GET /api/bookings/me` now includes an event summary for each booking, including past events. The confirmation dialog uses `POST /api/bookings/:id/cancel` and refreshes the list. Customers can cancel confirmed bookings before the event starts. FastAPI enforces ownership and timing and restores seats in the same transaction. [Booking router](C:/Users/harsh/event-ticket-booking/backend/app/routers/bookings.py) · [Cancellation dialog](C:/Users/harsh/event-ticket-booking/frontend/src/components/CancelBookingDialog.jsx)
+
+**Verified:** 74 desktop and mobile Playwright tests, 147 backend tests, and the production build passed. Axe reported zero violations on the page and dialog at both tested sizes. A live browser test against FastAPI and isolated PostgreSQL confirmed that cancelling two tickets changed the booking to **Cancelled** and restored availability from two seats to four.
+
+No blockers, commits, pushes, or external review.

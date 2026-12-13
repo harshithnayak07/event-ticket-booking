@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.models import Booking, BookingStatus, Event
 from app.schemas.bookings import BookingResponse
@@ -88,6 +88,7 @@ def add_seats(session: Session, event_id: int, seats: int) -> EventResponse:
 def list_user_bookings(session: Session, user_id: int) -> list[Booking]:
     statement = (
         select(Booking)
+        .options(joinedload(Booking.event))
         .where(Booking.user_id == user_id)
         .order_by(Booking.booked_at.desc(), Booking.id.desc())
     )

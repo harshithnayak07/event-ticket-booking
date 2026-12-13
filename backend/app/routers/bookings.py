@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Booking, User
 from app.routers.dependencies import get_current_user, require_admin
-from app.schemas.bookings import AddSeatsRequest, BookingResponse, BookTicketsRequest
+from app.schemas.bookings import AddSeatsRequest, BookingListItem, BookingResponse, BookTicketsRequest
 from app.schemas.events import EventResponse
 from app.services import bookings
 from app.services.events import EventNotFoundError
@@ -51,7 +51,7 @@ def add_seats(event_id: int, payload: AddSeatsRequest, session: BookingSession) 
         return bookings.add_seats(session, event_id, payload.seats)
 
 
-@router.get("/bookings/me", response_model=list[BookingResponse])
+@router.get("/bookings/me", response_model=list[BookingListItem])
 def mine(user: CurrentUser, session: BookingSession) -> list[Booking]:
     return bookings.list_user_bookings(session, user.id)
 

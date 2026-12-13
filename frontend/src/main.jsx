@@ -5,6 +5,7 @@ import { LandingPage } from './App'
 import { RegisterPage } from './pages/Register'
 import { LoginPage, SignedInRoute } from './pages/Login'
 import { EventsPage } from './pages/Events'
+import { MyBookingsPage } from './pages/MyBookings'
 import { AuthProvider } from './lib/AuthSession'
 import './styles.css'
 
@@ -16,6 +17,7 @@ createRoot(document.getElementById('root')).render(
         <Route path="/register" element={<RegisterPage/>}/>
         <Route path="/login" element={<LoginPage/>}/>
         <Route path="/events" element={<SignedInRoute role="customer"><EventsPage/></SignedInRoute>}/>
+        <Route path="/my-bookings" element={<SignedInRoute role="customer"><MyBookingsPage/></SignedInRoute>}/>
         <Route path="/admin" element={<SignedInRoute role="admin"/>}/>
       </Routes>
     </AuthProvider>

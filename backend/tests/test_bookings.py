@@ -255,6 +255,28 @@ def test_owner_cancels_booking_and_restores_seats(
     assert_seats(db_session, event_id, 5)
 
 
+def test_my_bookings_includes_event_details_after_start(
+    client, db_session, seed_event, seed_booking, owner_id
+):
+    event_id = seed_event(past=True)
+    booking_id = seed_booking(event_id, owner_id)
+    start = db_session.get(Event, event_id).event_datetime
+    db_session.commit()
+
+    response = client.get(f"{BOOKINGS}/me", headers=bearer_headers(owner_id))
+
+    assert response.status_code == 200
+    booking, = response.json()
+    assert booking["id"] == booking_id
+    assert booking["event_id"] == event_id
+    assert booking["event"] == {
+        "name": "Booking test event",
+        "venue": "Main Hall",
+        "category": "Music",
+        "event_datetime": start.isoformat().replace("+00:00", "Z"),
+    }
+
+
 def test_nonowner_cannot_cancel_booking(
     client, db_session, seed_event, seed_booking, owner_id, other_user_id
 ):

@@ -24,6 +24,8 @@ Login sends email and password to `POST /api/auth/login`, then calls `GET /api/a
 
 The customer dashboard loads upcoming events from `GET /api/events` and applies the backend's search fields with `GET /api/events/search`. It reuses the session bearer token and clears the session when a protected request receives 401. Date filters use UTC while cards show the browser time zone. Prices use the backend decimals without a currency symbol because the event schema has no currency field. The booking dialog sends a positive integer to `POST /api/events/{id}/book`, shows the server-confirmed total, and reloads the current results after booking or an availability conflict.
 
+My Bookings uses the same customer route guard, navigation, and authenticated request helper as Events. It lists full booking history and offers cancellation only for confirmed bookings before the event start time. The client refreshes its list after cancellation and keeps the original booking total visible. The booking service enforces ownership and timing and restores seats in the same transaction that marks a booking cancelled.
+
 ## Backend responsibilities
 
 | Location | Responsibility |
@@ -63,7 +65,7 @@ The SQLAlchemy models implement the quantity-based schema below. All fields are 
 
 Each booking references one user and one event. Both users and events expose a collection of their bookings through the ORM. PostgreSQL stores prices as `NUMERIC(12,2)`, mapped to Python `Decimal`, and stores timestamps with time zone. A booking stores the total calculated at purchase from the locked event price, so later price edits and cancellation leave that total intact.
 
-`POST /api/events/{id}/book` accepts a positive integer `tickets` for a future event and creates a confirmed booking while deducting inventory. Admins can add a positive integer `seats` with `POST /api/events/{id}/add-seats`. `GET /api/bookings/me` selects only bookings owned by the authenticated user. `POST /api/bookings/{id}/cancel` marks an owner's confirmed booking cancelled and restores its seats before the event starts.
+`POST /api/events/{id}/book` accepts a positive integer `tickets` for a future event and creates a confirmed booking while deducting inventory. Admins can add a positive integer `seats` with `POST /api/events/{id}/add-seats`. `GET /api/bookings/me` selects only bookings owned by the authenticated user and includes the event name, venue, category, and start time, including for past events. `POST /api/bookings/{id}/cancel` marks an owner's confirmed booking cancelled and restores its seats before the event starts.
 
 Booking, seat addition, cancellation, and event edits acquire a PostgreSQL row lock on the event before changing it. Cancellation locks the booking after the event and checks its current status, so a competing cancellation cannot restore seats twice. The service commits inventory and booking changes together and rolls them back on failure. Concurrency tests use independently committed connections in a disposable test schema to exercise contention in PostgreSQL.
 
